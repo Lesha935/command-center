@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hi-Bit Night Live Wallpaper</title>
+<style>
+  :root {
+    --hud-bg: rgba(4, 6, 12, 0.78);
+    --hud-border: rgba(145, 220, 255, 0.28);
+    --hud-accent: #7dd3fc;
+    --hud-accent-soft: #bae6fd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #000000;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #f4f8ff;
+  }
+  #hb {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; object-fit: cover; background: #000000;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .hud {
+    position: fixed; top: 52px; right: 56px; z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 14px;
+    pointer-events: none; transform-origin: top right;
+  }
+  .hud.portrait { top: 64px; left: 50%; right: auto; align-items: center; transform-origin: top center; }
+  .hud.custom-pos { right: auto; align-items: center; transform-origin: center center; }
+  .clock-card, .cal-card {
+    background: var(--hud-bg); border: 1px solid var(--hud-border); border-radius: 18px; padding: 16px 22px;
+  }
+  .hud.style-minimal .clock-card, .hud.style-minimal .cal-card {
+    background: transparent; border-color: transparent; padding: 6px 8px;
+    text-shadow: 0 1px 0 rgba(0,0,0,0.92);
+  }
+  .time { font-size: 56px; font-weight: 300; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .date-line { margin-top: 6px; font-size: 12.5px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(220,234,255,0.88); }
+  .compact-badge { display: flex; align-items: center; gap: 16px; }
+  .compact-day { font-size: 46px; font-weight: 600; line-height: 1; color: var(--hud-accent); font-variant-numeric: tabular-nums; }
+  .compact-sep { width: 1px; height: 38px; background: rgba(255,255,255,0.22); }
+  .compact-month { font-size: 17px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; }
+  .compact-year { font-size: 13px; color: rgba(214,230,255,0.84); font-variant-numeric: tabular-nums; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <canvas id="hb"></canvas>
+  <div id="hud" class="hud hidden">
+    <div id="clockCard" class="clock-card"><div id="timeText" class="time">00:00</div><div id="dateText" class="date-line"></div></div>
+    <div id="calCard" class="cal-card"></div>
+  </div>
+<script>
+(() => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const parseNumParam = (raw, fallback) => {
+    if (raw === null || raw === "") return fallback;
+    const v = parseFloat(raw);
+    return Number.isFinite(v) ? v : fallback;
+  };
+  const p = new URLSearchParams(location.search);
+  const bgUrl = (p.get("bg") || "").trim();
+  const isPort = p.get("portrait") === "1";
+  const W = isPort ? 720 : 1280;
+  const H = isPort ? 1280 : 720;
+  const startT = Math.max(0, parseNumParam(p.get("t"), 0));
+  const freeze = p.get("freeze") === "1";
+  const bgLower = bgUrl.toLowerCase();
+  const isSnowyVillageLand = !isPort && bgLower.includes("hibit_snowy_village_land");
+
+  let meteorIntervalSec = clamp(parseNumParam(p.get("meteor"), 9.5), 3, 45);
+  let snowIntensity = clamp(parseNumParam(p.get("snow"), 1.0), 0, 1.5);
+  let targetFps = clamp(Math.round(parseNumParam(p.get("fps"), 24)), 15, 60);
+  let frameMs = 1000 / targetFps;
+
+  let showClock = p.get("clock") === "1";
+  let showCal = p.get("cal") === "1";
+  const isCompact = p.get("compact") !== "0";
+  const hudStyle = (p.get("style") || "minimal").toLowerCase() === "glass" ? "glass" : "minimal";
+  const hud = document.getElementById("hud");
+  const clockCard = document.getElementById("clockCard");
+  const calCard = document.getElementById("calCard");
+  const cx = parseFloat(p.get("cx"));
+  const cy = parseFloat(p.get("cy"));
+  const hasCustomPos = Number.isFinite(cx) && Number.isFinite(cy);
+  const hudScale = clamp(parseNumParam(p.get("scale"), 1), 0.65, 1.5);
+  const hudOpacity = clamp(parseNumParam(p.get("opacity"), 0.85), 0.2, 1);
+  let calZone = null;
+
+  function applyHudLayout() {
+    const anyVisible = showClock || showCal;
+    hud.classList.toggle("portrait", isPort);
+    hud.classList.toggle("style-minimal", hudStyle === "minimal");
+    hud.style.opacity = String(hudOpacity);
+    clockCard.classList.toggle("hidden", !showClock);
+    calCard.classList.toggle("hidden", !showCal);
+    hud.classList.toggle("hidden", !anyVisible);
+
+    calZone = null;
+    if (anyVisible && hasCustomPos) {
+      const cxc = clamp(cx, 0.05, 0.95), cyc = clamp(cy, 0.05, 0.95);
+      hud.classList.add("custom-pos");
+      hud.style.left = `${cxc * 100}%`;
+      if (showClock && showCal && cyc < 0.16) {
+        hud.style.top = `${Math.max(0.03, cyc - 0.06) * 100}%`;
+        hud.style.transform = `translate(-50%,0%) scale(${hudScale})`;
+        calZone = [cxc * W - 130, 12, cxc * W + 130, 185];
+      } else {
+        hud.style.top = `${cyc * 100}%`;
+        hud.style.transform = `translate(-50%,-50%) scale(${hudScale})`;
+        calZone = [cxc * W - 125, cyc * H - 64, cxc * W + 125, cyc * H + 64];
+      }
+    } else if (!hasCustomPos) {
+      hud.classList.remove("custom-pos");
+      hud.style.left = "";
+      hud.style.top = "";
+      hud.style.transform = "";
+    }
+    if (!calZone && isSnowyVillageLand && anyVisible) calZone = [518, 22, 768, 146];
+  }
+  applyHudLayout();
+
+  const monthsRu = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  const monthsGen = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const daysRu = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  function renderHud() {
+    if (!showClock && !showCal) return;
+    const n = new Date();
+    if (showClock) {
+      document.getElementById("timeText").textContent = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
+      document.getElementById("dateText").textContent = `${daysRu[n.getDay()]}, ${n.getDate()} ${monthsGen[n.getMonth()]}`;
+    }
+    if (showCal && isCompact) {
+      calCard.innerHTML = `<div class="compact-badge"><div class="compact-day">${n.getDate()}</div><div class="compact-sep"></div><div><div class="compact-month">${monthsRu[n.getMonth()]}</div><div class="compact-year">${n.getFullYear()}</div></div></div>`;
+    }
+  }
+  let hudTimer = null;
+  let simT = startT, lastTs = 0, paused = false, rafId = 0, timerId = 0;
+  function syncHudTimer() {
+    const shouldRun = (showClock || showCal) && !paused;
+    if (shouldRun && !hudTimer) hudTimer = setInterval(renderHud, 15000);
+    else if (!shouldRun && hudTimer) { clearInterval(hudTimer); hudTimer = null; }
+  }
+  renderHud();
+  syncHudTimer();
+
+  const canvas = document.getElementById("hb");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  const baseFlakeCount = isPort ? 118 : (isSnowyVillageLand ? 125 : 165);
+  const maxFlakeCount = Math.ceil(baseFlakeCount * 1.5);
+  let activeFlakeCount = 0;
+  let baseCanvas = null;  // pre-baked static background offscreen canvas
+  let skyMask = null;     // 1 where pixel is deep pure-black night sky
+  let lights = [];        // auto-detected warm lamps, windows & red taillights
+  let stars = [];         // delicate twinkling micro-stars in black upper sky
+  let flakes = [];
+  let meteors = [];       // graceful curving falling shooting stars
+  let meteorCd = 6.0;
+  let lastMeteorSide = 1;
+  let smokePuffs = [];
+  let smokeSpawn = 0.2;
+  let moonInfo = isSnowyVillageLand ? { x: 1005, y: 152, r: 44 } : null;
+
+  // Precomputed quantized RGBA tables (zero string allocations per frame!)
+  const QUANT_LEVELS = 16;
+  const makeTable = (rgb) => Array.from({ length: QUANT_LEVELS + 1 }, (_, i) => `rgba(${rgb},${(i / QUANT_LEVELS).toFixed(2)})`);
+  const STAR_COOL = makeTable("216,234,255");
+  const STAR_WARM = makeTable("255,238,204");
+  const SNOW_COLD = makeTable("220,234,252");
+  const METEOR_COOL = makeTable("188,224,255");
+  const METEOR_WARM = makeTable("255,226,178");
+  const WHITE_ALPHA = makeTable("255,255,255");
+  const qIdx = (a) => Math.max(0, Math.min(QUANT_LEVELS, (a * QUANT_LEVELS + 0.5) | 0));
+
+  let s = 20261226;
+  const rand = () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x6D2B79F5) | 0; return ((s >>> 0) % 100000) / 100000; };
+  const nextMeteorDelay = () => {
+    const avg = isSnowyVillageLand ? meteorIntervalSec : (meteorIntervalSec * 1.35);
+    return avg * (0.74 + rand() * 0.52);
+  };
+
+  function inCalZone(x, y) {
+    return calZone && x >= calZone[0] && x <= calZone[2] && y >= calZone[1] && y <= calZone[3];
+  }
+  function inMoonZone(x, y, pad = 26) {
+    if (!moonInfo) return false;
+    const dx = x - moonInfo.x, dy = y - moonInfo.y;
+    return dx * dx + dy * dy <= (moonInfo.r + pad) * (moonInfo.r + pad);
+  }
+  function isSkyPx(x, y) {
+    if (!skyMask) return true;
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix < 0 || ix >= W || iy < 0 || iy >= H) return false;
+    return skyMask[iy * W + ix] === 1;
+  }
+
+  function spawnMeteor(forceSide = null, initialLife = 0) {
+    // Graceful quadratic Bezier curving shooting stars!
+    // Matches Lyosha's sketch on hibit_snowy_village_land:
+    //   left arc: upper-left-mid curving gracefully down-right
+    //   right arc: between calendar & moon curving gracefully down-left
+    const side = forceSide !== null ? forceSide : (1 - lastMeteorSide);
+    lastMeteorSide = side;
+    let x0, y0, cx, cy, x1, y1;
+    if (isPort) {
+      if (side === 0) {
+        x0 = W * lerp(0.14, 0.34, rand()); y0 = H * lerp(0.08, 0.22, rand());
+        x1 = x0 + W * lerp(0.28, 0.42, rand()); y1 = y0 + H * lerp(0.14, 0.24, rand());
+        cx = lerp(x0, x1, 0.58); cy = lerp(y0, y1, 0.26);
+      } else {
+        x0 = W * lerp(0.66, 0.86, rand()); y0 = H * lerp(0.08, 0.22, rand());
+        x1 = x0 - W * lerp(0.28, 0.42, rand()); y1 = y0 + H * lerp(0.14, 0.24, rand());
+        cx = lerp(x0, x1, 0.58); cy = lerp(y0, y1, 0.26);
+      }
+    } else if (side === 0) {
+      // Left graceful downward-right arc (distinct silky curve matching sketch)
+      x0 = W * lerp(0.16, 0.27, rand());
+      y0 = H * lerp(0.10, 0.19, rand());
+      x1 = x0 + W * lerp(0.14, 0.19, rand());
+      y1 = y0 + H * lerp(0.24, 0.34, rand());
+      cx = lerp(x0, x1, 0.80);
+      cy = lerp(y0, y1, 0.14);
+    } else {
+      // Right graceful downward-left arc (between calendar & moon)
+      x0 = W * lerp(0.61, 0.69, rand());
+      y0 = H * lerp(0.10, 0.17, rand());
+      x1 = x0 - W * lerp(0.10, 0.15, rand());
+      y1 = y0 + H * lerp(0.26, 0.36, rand());
+      cx = lerp(x0, x1, 0.18);
+      cy = lerp(y0, y1, 0.66);
+    }
+    const maxLife = 1.45 + rand() * 0.65;
+    const sparks = [];
+    meteors.push({
+      x0, y0, cx, cy, x1, y1,
+      life: Math.min(maxLife * 0.9, initialLife),
+      maxLife,
+      tailSpan: 0.42 + rand() * 0.14,
+      sparks,
+      warm: rand() < 0.28,
+    });
+  }
+
+  function quadPt(m, u) {
+    const inv = 1 - u;
+    return [
+      inv * inv * m.x0 + 2 * inv * u * m.cx + u * u * m.x1,
+      inv * inv * m.y0 + 2 * inv * u * m.cy + u * u * m.y1,
+    ];
+  }
+
+  function detectSceneFeatures(img) {
+    const off = document.createElement("canvas");
+    off.width = W; off.height = H;
+    const g = off.getContext("2d", { alpha: false });
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 0, 0, W, H);
+    baseCanvas = off;
+    const data = g.getImageData(0, 0, W, H).data;
+
+    // 0. Build pure-black / deep-night sky mask so shooting stars & twinkles stay cleanly behind trees
+    skyMask = new Uint8Array(W * H);
+    const maxSkyY = Math.floor(H * (isPort ? 0.58 : 0.64));
+    for (let y = 0; y < maxSkyY; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (data[i] + data[i+1] + data[i+2] <= 24) skyMask[y * W + x] = 1;
+      }
+    }
+
+    // 1. Cluster bright warm lamps/windows & red taillights
+    const cells = new Map();
+    const cellSz = 24;
+    for (let y = Math.floor(H * 0.30); y < H; y += 3) {
+      for (let x = 0; x < W; x += 3) {
+        const i = (y * W + x) * 4;
+        const r = data[i], gr = data[i+1], b = data[i+2];
+        const isWarm = r > 178 && gr > 125 && (r - b) > 52;
+        const isRed = r > 155 && gr < 92 && b < 92 && (r - gr) > 70;
+        if (!isWarm && !isRed) continue;
+        const k = `${(x / cellSz) | 0},${(y / cellSz) | 0},${isRed ? 1 : 0}`;
+        let c = cells.get(k);
+        if (!c) { c = { sx: 0, sy: 0, n: 0, red: isRed, sr: 0, sg: 0, sb: 0 }; cells.set(k, c); }
+        c.sx += x; c.sy += y; c.sr += r; c.sg += gr; c.sb += b; c.n++;
+      }
+    }
+    lights = Array.from(cells.values())
+      .filter((c) => c.n >= 2)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 22)
+      .map((c, idx) => {
+        const r = Math.min(c.red ? 34 : 74, Math.max(18, Math.round(Math.sqrt(c.n) * (c.red ? 8 : 10))));
+        const rr = r * 1.15;
+        const rgb = c.red ? [255, 68, 56] : [Math.min(255, Math.round(c.sr / c.n)), Math.min(240, Math.round(c.sg / c.n)), Math.min(180, Math.round(c.sb / c.n))];
+        return {
+          x: Math.round(c.sx / c.n),
+          y: Math.round(c.sy / c.n),
+          r, rr, rr2: rr * rr, invRr: 1 / rr,
+          red: c.red,
+          rgb,
+          sp: getSprite(rgb),
+          phase: idx * 1.37 + rand() * 3.14,
+          speed: c.red ? 1.8 + rand() * 1.2 : 0.85 + rand() * 1.4,
+        };
+      });
+
+    // 2. Delicate twinkling stars strictly in pure-black upper sky (avoiding moon & calendar!)
+    stars = [];
+    const targetStars = isSnowyVillageLand ? 135 : 88;
+    const starMaxY = Math.floor(H * (isPort ? 0.50 : 0.56));
+    for (let k = 0; k < 1200 && stars.length < targetStars; k++) {
+      const x = Math.floor(rand() * (W - 12)) + 6;
+      const y = Math.floor(rand() * starMaxY) + 6;
+      if (inMoonZone(x, y, 24)) continue;
+      if (!isSkyPx(x, y)) continue;
+      const i = (y * W + x) * 4;
+      if (data[i] + data[i+1] + data[i+2] <= 10) {
+        stars.push({
+          x, y,
+          phase: rand() * Math.PI * 2,
+          spd: 0.65 + rand() * 1.8,
+          big: stars.length < (isSnowyVillageLand ? 14 : 7),
+          warm: rand() < 0.22,
+          base: 0.36 + rand() * 0.56,
+        });
+      }
+    }
+
+    // 3. Calm fine hi-bit snowfall (pre-allocate 1.5x pool for instant zero-alloc slider updates)
+    flakes = [];
+    for (let k = 0; k < maxFlakeCount; k++) {
+      const l = rand() < 0.58 ? 0 : rand() < 0.90 ? 1 : 2;
+      flakes.push({
+        x: rand() * W, y: rand() * H, l,
+        vy: l === 0 ? lerp(11, 20, rand()) : l === 1 ? lerp(20, 34, rand()) : lerp(34, 52, rand()),
+        vx: lerp(-3, 3, rand()),
+        ph: rand() * Math.PI * 2,
+        amp: l === 0 ? 3.5 : l === 1 ? 7 : 11,
+        a: l === 0 ? lerp(0.22, 0.42, rand()) : l === 1 ? lerp(0.42, 0.66, rand()) : lerp(0.62, 0.86, rand()),
+      });
+    }
+    activeFlakeCount = clamp(Math.round(baseFlakeCount * snowIntensity), 0, flakes.length);
+
+    // 4. Launch one graceful initial arc on load, then keep a calm, cozy cadence
+    meteors = [];
+    if (isSnowyVillageLand) {
+      spawnMeteor(0, 0.82);
+      meteorCd = nextMeteorDelay() * 0.68;
+    } else {
+      spawnMeteor(0, 0.78);
+      meteorCd = nextMeteorDelay() * 0.70;
+    }
+  }
+
+  function makeGlowSprite(r, g, b) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const gx = c.getContext("2d");
+    const gr = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+    gr.addColorStop(0.35, `rgba(${r},${g},${b},0.22)`);
+    gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
+    return c;
+  }
+
+  const spriteCache = new Map();
+  function getSprite(rgb) {
+    const k = rgb.join(",");
+    let sp = spriteCache.get(k);
+    if (!sp) { sp = makeGlowSprite(rgb[0], rgb[1], rgb[2]); spriteCache.set(k, sp); }
+    return sp;
+  }
+
+  function updateSmoke(dt) {
+    if (!isSnowyVillageLand) return;
+    // Gentle curling wisps above the two hero cabin chimneys
+    const chimneys = [[324, 444], [1028, 456]];
+    if (dt > 0) {
+      smokeSpawn -= dt;
+      if (smokeSpawn <= 0 && smokePuffs.length < 16) {
+        const ch = chimneys[Math.floor(rand() * chimneys.length)];
+        smokePuffs.push({ x: ch[0] + (rand()-0.5)*4, y: ch[1], vy: 12 + rand()*6, r: 4 + rand()*3, age: 0, max: 3.4 + rand()*1.6, ph: rand()*6.28 });
+        smokeSpawn = 0.55 + rand() * 0.45;
+      }
+      for (let i = smokePuffs.length - 1; i >= 0; i--) {
+        const q = smokePuffs[i];
+        q.age += dt;
+        if (q.age >= q.max) { smokePuffs.splice(i, 1); continue; }
+        q.y -= q.vy * dt;
+        q.x += (Math.sin(simT * 0.7 + q.ph) * 4 + 3.5) * dt;
+      }
+    }
+    const sp = getSprite([145, 165, 198]);
+    for (let i = 0; i < smokePuffs.length; i++) {
+      const q = smokePuffs[i];
+      const u = q.age / q.max;
+      const rad = q.r + u * 16;
+      ctx.globalAlpha = Math.sin(u * Math.PI) * 0.14;
+      ctx.drawImage(sp, Math.round(q.x - rad), Math.round(q.y - rad), Math.round(rad * 2), Math.round(rad * 2));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const smokeSprite = makeGlowSprite(145, 165, 198);
+  const moonSprite = makeGlowSprite(168, 200, 240);
+  const meteorCoolSprite = makeGlowSprite(214, 236, 255);
+  const meteorWarmSprite = makeGlowSprite(255, 236, 198);
+  const activeLightCount = () => Math.min(6, lights.length);
+
+  function frame(dt) {
+    simT += dt;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    if (baseCanvas) ctx.drawImage(baseCanvas, 0, 0);
+    else { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, W, H); }
+
+    // Crisp twinkling stars + delicate cross sparkles in pure-black upper sky (zero string alloc)
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      if (inCalZone(st.x, st.y)) continue;
+      const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(simT * st.spd + st.phase));
+      const tbl = st.warm ? STAR_WARM : STAR_COOL;
+      ctx.fillStyle = tbl[qIdx(clamp(st.base * tw, 0.08, 0.96))];
+      ctx.fillRect(st.x, st.y, 1, 1);
+      if (st.big && tw > 0.52) {
+        const arm = (tw - 0.35) * 0.62;
+        ctx.fillStyle = tbl[qIdx(arm)];
+        ctx.fillRect(st.x - 1, st.y, 3, 1);
+        ctx.fillRect(st.x, st.y - 1, 1, 3);
+        if (tw > 0.84) {
+          ctx.fillStyle = tbl[qIdx(arm * 0.42)];
+          ctx.fillRect(st.x - 2, st.y, 1, 1); ctx.fillRect(st.x + 2, st.y, 1, 1);
+          ctx.fillRect(st.x, st.y - 2, 1, 1); ctx.fillRect(st.x, st.y + 2, 1, 1);
+        }
+      }
+    }
+
+    // Advance curving shooting stars
+    if (dt > 0) {
+      meteorCd -= dt;
+      if (meteorCd <= 0 && meteors.length < 1) {
+        spawnMeteor(null, 0);
+        meteorCd = nextMeteorDelay();
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.life += dt;
+        if (m.life >= m.maxLife) { meteors.splice(i, 1); continue; }
+        const uHead = clamp(m.life / m.maxLife, 0, 1);
+        if (uHead > 0.08 && uHead < 0.88 && rand() < 0.42 && m.sparks.length < 14) {
+          const [hx, hy] = quadPt(m, uHead);
+          m.sparks.push({ x: hx + (rand()-0.5)*2, y: hy + (rand()-0.5)*2, age: 0, max: 0.45 + rand()*0.4 });
+        }
+        for (let k = m.sparks.length - 1; k >= 0; k--) {
+          m.sparks[k].age += dt;
+          if (m.sparks[k].age >= m.sparks[k].max) m.sparks.splice(k, 1);
+        }
+      }
+    }
+
+    // Subtle chimney smoke wisps (source-over before additive pass)
+    updateSmoke(dt);
+
+    // Single combined additive pass: moonlight halo + curving meteors + warm lamps
+    ctx.globalCompositeOperation = "lighter";
+    if (moonInfo) {
+      const mr = moonInfo.r * 3.1;
+      ctx.globalAlpha = 0.08 + 0.04 * Math.sin(simT * 0.45 + 0.6);
+      ctx.drawImage(moonSprite, moonInfo.x - mr, moonInfo.y - mr, mr * 2, mr * 2);
+      ctx.globalAlpha = 1;
+    }
+
+    // Smooth curved shooting star ribbons (8 stroked segments instead of 110 fillRects!)
+    ctx.lineCap = "round";
+    for (let i = 0; i < meteors.length; i++) {
+      const m = meteors[i];
+      const uHead = clamp(m.life / m.maxLife, 0, 1);
+      const uTail = Math.max(0, uHead - m.tailSpan);
+      const env = uHead < 0.14 ? uHead / 0.14 : (uHead > 0.72 ? (1 - uHead) / 0.28 : 1);
+      const tbl = m.warm ? METEOR_WARM : METEOR_COOL;
+      const segs = 10;
+      const sub = 3;
+      for (let sIdx = 0; sIdx < segs; sIdx++) {
+        const f0 = sIdx / segs;
+        const f1 = (sIdx + 1) / segs;
+        const fMid = (f0 + f1) * 0.5;
+        const a = Math.pow(fMid, 1.4) * env * 0.96;
+        if (a < 0.04) continue;
+        ctx.strokeStyle = fMid > 0.88 ? WHITE_ALPHA[qIdx(Math.min(1, a * 1.18))] : tbl[qIdx(a)];
+        ctx.lineWidth = fMid > 0.66 ? 2 : 1;
+        ctx.beginPath();
+        let started = false;
+        for (let j = 0; j <= sub; j++) {
+          const u = lerp(uTail, uHead, lerp(f0, f1, j / sub));
+          const [px, py] = quadPt(m, u);
+          if (inMoonZone(px, py, 6) || inCalZone(px, py) || !isSkyPx(px, py)) {
+            started = false;
+            continue;
+          }
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      const [hx, hy] = quadPt(m, uHead);
+      if (isSkyPx(hx, hy) && !inMoonZone(hx, hy, 6) && !inCalZone(hx, hy)) {
+        ctx.globalAlpha = clamp(env * 0.85, 0, 0.9);
+        ctx.drawImage(m.warm ? meteorWarmSprite : meteorCoolSprite, hx - 12, hy - 12, 24, 24);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = WHITE_ALPHA[qIdx(clamp(env, 0, 1))];
+        ctx.fillRect(Math.round(hx) - 1, Math.round(hy) - 1, 2, 2);
+      }
+      for (let k = 0; k < m.sparks.length; k++) {
+        const sp = m.sparks[k];
+        if (!isSkyPx(sp.x, sp.y) || inMoonZone(sp.x, sp.y, 6) || inCalZone(sp.x, sp.y)) continue;
+        ctx.fillStyle = tbl[qIdx((1 - sp.age / sp.max) * 0.55)];
+        ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
+      }
+    }
+
+    // Gentle breathing warm streetlamps, windows & ruby taillights
+    for (let i = 0; i < lights.length; i++) {
+      const l = lights[i];
+      const pulse = 0.5 + 0.5 * Math.sin(simT * l.speed + l.phase) * 0.65 + 0.35 * Math.sin(simT * l.speed * 2.3 + l.phase * 1.4);
+      ctx.globalAlpha = clamp((l.red ? 0.16 : 0.13) + pulse * (l.red ? 0.15 : 0.13), 0, 0.36);
+      ctx.drawImage(l.sp, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    // Calm fine snowfall warming golden right past main lamps (fast squared-radius cull)
+    const wind = Math.sin(simT * 0.18) * 7 + Math.sin(simT * 0.43 + 1.1) * 4;
+    const nLights = activeLightCount();
+    let lastColdIdx = -1;
+    for (let i = 0; i < activeFlakeCount; i++) {
+      const f = flakes[i];
+      if (dt > 0) {
+        const lw = 0.28 + f.l * 0.34;
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(simT * 1.05 + f.ph) * f.amp + wind * lw) * dt;
+        if (f.y > H + 4) { f.y = -4; f.x = rand() * W; }
+        if (f.x > W + 4) f.x = -4;
+        else if (f.x < -4) f.x = W + 4;
+      }
+      const ix = Math.round(f.x), iy = Math.round(f.y);
+      let warmed = false;
+      let cr = 220, cg = 234, cb = 252;
+      for (let k = 0; k < nLights; k++) {
+        const l = lights[k];
+        const dx = ix - l.x, dy = iy - l.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < l.rr2) {
+          warmed = true;
+          const m = (1 - Math.sqrt(d2) * l.invRr) * 0.85;
+          cr = lerp(cr, l.rgb[0], m); cg = lerp(cg, l.rgb[1], m); cb = lerp(cb, l.rgb[2], m);
+        }
+      }
+      if (warmed) {
+        ctx.fillStyle = `rgba(${cr|0},${cg|0},${cb|0},${f.a.toFixed(2)})`;
+        lastColdIdx = -1;
+      } else {
+        const idx = qIdx(f.a);
+        if (idx !== lastColdIdx) { ctx.fillStyle = SNOW_COLD[idx]; lastColdIdx = idx; }
+      }
+      ctx.fillRect(ix, iy, f.l === 2 ? 2 : 1, f.l === 2 ? 2 : 1);
+    }
+  }
+
+  function scheduleNext() {
+    if (paused || freeze || timerId || rafId) return;
+    timerId = setTimeout(() => {
+      timerId = 0;
+      if (!paused && !freeze) rafId = requestAnimationFrame(loop);
+    }, frameMs);
+  }
+
+  function cancelTimers() {
+    if (timerId) { clearTimeout(timerId); timerId = 0; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function loop(ts) {
+    rafId = 0;
+    if (paused || freeze) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    frame(dt);
+    scheduleNext();
+  }
+
+  window.applyLiveConfig = (cfg) => {
+    if (!cfg || typeof cfg !== "object") return;
+    let hudChanged = false;
+    let snowChanged = false;
+    let fpsChanged = false;
+
+    if (cfg.meteor_interval_sec !== undefined && cfg.meteor_interval_sec !== null) {
+      const m = Number(cfg.meteor_interval_sec);
+      if (Number.isFinite(m)) {
+        meteorIntervalSec = clamp(m, 3, 45);
+        meteorCd = Math.min(meteorCd, nextMeteorDelay());
+      }
+    }
+
+    if (cfg.snow_intensity !== undefined && cfg.snow_intensity !== null) {
+      const sn = Number(cfg.snow_intensity);
+      if (Number.isFinite(sn)) {
+        snowIntensity = clamp(sn, 0, 1.5);
+        const nextCount = clamp(Math.round(baseFlakeCount * snowIntensity), 0, flakes.length);
+        if (nextCount !== activeFlakeCount) {
+          activeFlakeCount = nextCount;
+          snowChanged = true;
+        }
+      }
+    }
+
+    if (cfg.target_fps !== undefined && cfg.target_fps !== null) {
+      const f = Number(cfg.target_fps);
+      if (Number.isFinite(f)) {
+        const nextFps = clamp(Math.round(f), 15, 60);
+        if (nextFps !== targetFps) {
+          targetFps = nextFps;
+          frameMs = 1000 / targetFps;
+          fpsChanged = true;
+        }
+      }
+    }
+
+    if (typeof cfg.show_clock === "boolean" && cfg.show_clock !== showClock) {
+      showClock = cfg.show_clock;
+      hudChanged = true;
+    }
+
+    if (typeof cfg.show_cal === "boolean" && cfg.show_cal !== showCal) {
+      showCal = cfg.show_cal;
+      hudChanged = true;
+    }
+
+    if (hudChanged) {
+      applyHudLayout();
+      renderHud();
+      syncHudTimer();
+    }
+
+    if (!paused && baseCanvas && (hudChanged || snowChanged)) {
+      frame(0);
+    }
+
+    if (!freeze && !paused && baseCanvas) {
+      if (fpsChanged) {
+        cancelTimers();
+        scheduleNext();
+      } else if (!timerId && !rafId) {
+        scheduleNext();
+      }
+    }
+  };
+
+  window.setPaused = (v) => {
+    const next = !!v;
+    if (next === paused) return;
+    paused = next;
+    if (paused) { cancelTimers(); syncHudTimer(); }
+    else { lastTs = 0; renderHud(); syncHudTimer(); scheduleNext(); }
+  };
+  window.addEventListener("pagehide", () => { paused = true; cancelTimers(); syncHudTimer(); });
+
+  if (!bgUrl) { frame(0); return; }
+  const im = new Image();
+  im.crossOrigin = "anonymous";
+  im.onload = () => {
+    detectSceneFeatures(im);
+    frame(0);
+    window.__HIBIT_READY = "ok";
+    scheduleNext();
+  };
+  im.src = bgUrl;
+})();
+</script>
+</body>
+</html>

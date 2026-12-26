@@ -1,0 +1,843 @@
+/* Command Center — Festive Hero Pines, Everywhere Snowdrifts, Wallpaper Hover HUD & Home Strip
+ * Pure OLED-friendly razor-sharp vector styling — ZERO blur, zero backdrop-filter, zero layout shift.
+ */
+
+:root {
+  --snow-top: #eef4fa;
+  --snow-mid: #cbd9e8;
+  --snow-shade: #8ea4bc;
+  --snow-rim: rgba(255, 255, 255, 0.85);
+  --snow-shadow-edge: rgba(15, 23, 42, 0.45);
+  --pine-back: #0d2b24;
+  --pine-dark: #103b30;
+  --pine-mid: #175443;
+  --pine-light: #206e56;
+  --pine-trunk: #402c22;
+  --pine-orn-warm: #fb7185;
+  --pine-orn-gold: var(--gold, #fde047);
+  --pine-orn-cool: var(--accent-2, #38bdf8);
+  --pine-orn-accent: var(--accent, #f4f4f5);
+  --pine-garland: rgba(253, 224, 71, 0.28);
+  --sparkle-color: rgba(241, 245, 249, 0.8);
+
+  /* Crisp flat HUD & Home Strip tokens (zero blur) */
+  --wp-hover-glow: #38bdf8;
+  --hud-scrim: rgba(5, 7, 12, 0.88);
+  --hud-live-bg: rgba(4, 30, 34, 0.94);
+  --hud-live-border: #22d3ee;
+  --hud-live-ring: rgba(52, 211, 153, 0.42);
+  --hud-live-text: #67e8f9;
+  --hud-static-bg: rgba(16, 16, 20, 0.92);
+  --hud-static-border: rgba(148, 163, 184, 0.34);
+  --hud-static-text: #a1a1aa;
+}
+
+/* Theme-specific harmonious tuning across all 4 themes */
+[data-theme="oled"] {
+  --snow-top: #f1f5f9;
+  --snow-mid: #cad6e3;
+  --snow-shade: #7c8fa6;
+  --snow-rim: rgba(255, 255, 255, 0.9);
+  --pine-back: #113a2e;
+  --pine-dark: #164e3e;
+  --pine-mid: #1d6650;
+  --pine-light: #278064;
+  --pine-orn-warm: #fb7185;
+  --pine-garland: rgba(253, 224, 71, 0.3);
+  --sparkle-color: rgba(248, 250, 252, 0.85);
+  --wp-hover-glow: #38bdf8;
+}
+
+[data-theme="crimson"] {
+  --snow-top: #f8f0f3;
+  --snow-mid: #d7c3cb;
+  --snow-shade: #8d6e7b;
+  --snow-rim: rgba(255, 245, 247, 0.85);
+  --pine-back: #132224;
+  --pine-dark: #152e2d;
+  --pine-mid: #1c4440;
+  --pine-light: #265952;
+  --pine-orn-warm: #ff3b5c;
+  --pine-garland: rgba(253, 164, 175, 0.28);
+  --sparkle-color: rgba(255, 241, 242, 0.8);
+  --wp-hover-glow: #ff3b5c;
+}
+
+[data-theme="indigo"] {
+  --snow-top: #eef1ff;
+  --snow-mid: #c4ccf0;
+  --snow-shade: #7580b5;
+  --snow-rim: rgba(243, 244, 255, 0.88);
+  --pine-back: #0e2530;
+  --pine-dark: #12333f;
+  --pine-mid: #194854;
+  --pine-light: #22606b;
+  --pine-orn-warm: #f472b6;
+  --pine-garland: rgba(34, 211, 238, 0.28);
+  --sparkle-color: rgba(224, 231, 255, 0.85);
+  --wp-hover-glow: #22d3ee;
+}
+
+[data-theme="arctic"] {
+  --snow-top: #f0f9ff;
+  --snow-mid: #bae0f7;
+  --snow-shade: #6b9ec2;
+  --snow-rim: rgba(255, 255, 255, 0.94);
+  --pine-back: #102a36;
+  --pine-dark: #153c48;
+  --pine-mid: #1e5660;
+  --pine-light: #29717a;
+  --pine-orn-warm: #fca5a5;
+  --pine-garland: rgba(253, 230, 138, 0.34);
+  --sparkle-color: rgba(224, 242, 254, 0.95);
+  --wp-hover-glow: #7dd3fc;
+}
+
+/* Theme-harmonized .ny-badge (overrides hardcoded #11100a in styles.css) & crimson danger contrast */
+[data-theme="oled"] .ny-badge {
+  background: #11100a;
+  border-color: rgba(253, 224, 71, 0.36);
+}
+[data-theme="crimson"] .ny-badge {
+  background: #170d11;
+  border-color: rgba(253, 164, 175, 0.38);
+}
+[data-theme="indigo"] .ny-badge {
+  background: #0d1226;
+  border-color: rgba(34, 211, 238, 0.36);
+}
+[data-theme="arctic"] .ny-badge {
+  background: #0c1a2a;
+  border-color: rgba(253, 230, 138, 0.42);
+}
+[data-theme="crimson"] .btn-danger {
+  border-color: rgba(251, 146, 60, 0.5);
+  color: #fdba74;
+  background: rgba(251, 146, 60, 0.08);
+}
+[data-theme="crimson"] .btn-danger:hover {
+  background: rgba(251, 146, 60, 0.18);
+  border-color: #fb923c;
+}
+
+/* Falling snow canvas — sits ABOVE opaque .app-shell panels (still below #toastWrap: 9999) */
+#snowCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.48;
+  transition: opacity 0.25s ease;
+}
+[data-theme="arctic"] #snowCanvas {
+  opacity: 0.68;
+}
+
+/* ── Sidebar & Brand snow styling ───────────────────────────────────────── */
+.sidebar {
+  position: relative;
+}
+.sidebar > .brand,
+.sidebar > .nav,
+.sidebar > .sidebar-foot {
+  position: relative;
+  z-index: 2;
+}
+.brand {
+  position: relative;
+}
+.brand-snowcap {
+  position: absolute;
+  top: -8px;
+  right: 6px;
+  width: 48px;
+  height: 9px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 3;
+  line-height: 0;
+}
+.brand-snowcap.brand-snowcap-left {
+  right: auto;
+  left: 2px;
+  width: 44px;
+}
+.brand-snowcap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sidebar-foot {
+  padding-bottom: 4px;
+}
+.sidebar-snowbank {
+  position: relative;
+  z-index: 1;
+  margin: 4px -12px -14px -12px;
+  height: 24px;
+  flex-shrink: 0;
+  pointer-events: none;
+  line-height: 0;
+  user-select: none;
+}
+.sidebar-snowbank svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Main panel top-corner snowcaps (never clipped by overflow-y: auto) ─── */
+.main-snowcap-left,
+.main-snowcap-right {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+  line-height: 0;
+}
+.main-snowcap-left svg,
+.main-snowcap-right svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Preferred mount: direct children of .app-shell, straddling .main's top border */
+.app-shell > .main-snowcap-left {
+  top: 6px;
+  left: 286px;
+  width: 148px;
+  height: 16px;
+}
+.app-shell > .main-snowcap-right {
+  top: 7px;
+  right: 34px;
+  width: 128px;
+  height: 15px;
+}
+
+/* Zero-shift sticky fallback if mounted directly inside .main */
+.main > .main-snowcap-left,
+.main > .main-snowcap-right {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 148px;
+  height: 0;
+  overflow: visible;
+  margin-top: -22px;
+  margin-bottom: 22px;
+  z-index: 5;
+}
+.main > .main-snowcap-right {
+  width: 128px;
+  margin-left: auto;
+}
+.main > .main-snowcap-left svg,
+.main > .main-snowcap-right svg {
+  width: 100%;
+  height: 14px;
+}
+
+/* ── Hero banner & Pine forest centerpiece ──────────────────────────────── */
+.hero {
+  position: relative;
+  overflow: visible;
+  flex-wrap: nowrap;
+  padding: 22px 24px;
+  align-items: center;
+  gap: 16px;
+}
+.hero > :not(.snow-cap):not(.hero-scene) {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.hero-scene {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 180px;
+  min-width: 180px;
+  max-width: 440px;
+  height: 92px;
+  align-self: flex-end;
+  margin-bottom: -21px; /* rests flush on top of .hero's 1px bottom border */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  line-height: 0;
+}
+.hero-scene svg,
+.hero-scene-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Countdown pill anchor for roof snowcap */
+.ny-badge {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  padding-top: 13px;
+}
+
+/* ── Delicate razor-crisp SVG snowdrifts hugging top borders ────────────── */
+.snow-cap {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 3;
+  line-height: 0;
+}
+.snow-cap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hero-snowcap-left {
+  top: -7px;
+  left: 28px;
+  width: 180px;
+  height: 18px;
+}
+.hero-snowcap-right {
+  top: -6px;
+  right: 140px;
+  width: 108px;
+  height: 14px;
+}
+.ny-snowcap {
+  top: -7px;
+  right: 14px;
+  width: 96px;
+  height: 10px;
+}
+
+/* Ultra-subtle card top-border mounds (never overlap titles or buttons) */
+.card,
+.card[data-snow-card="1"] {
+  position: relative;
+}
+.card-snowcap {
+  position: absolute;
+  top: -4px;
+  right: 16px;
+  width: 44px;
+  height: 10px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 3;
+  line-height: 0;
+  opacity: 0.9;
+}
+.card-snowcap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.card-snowcap-left {
+  right: auto;
+  left: 16px;
+}
+.card-snowcap-right {
+  left: auto;
+  right: 16px;
+}
+.card-snowcap-sm {
+  top: -4px;
+  width: 32px;
+  height: 9px;
+}
+
+/* ── Opacity-only twinkling keyframes (zero blur, zero layout shift) ────── */
+@keyframes ccPineTwinkle {
+  0%, 100% { opacity: 0.42; }
+  45% { opacity: 1; }
+  62% { opacity: 0.65; }
+}
+@keyframes ccStarPulse {
+  0%, 100% { opacity: 0.16; }
+  50% { opacity: 0.42; }
+}
+@keyframes ccSkySparkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.92; }
+}
+
+.hero-scene .pine-twinkle-a {
+  animation: ccPineTwinkle 2.6s ease-in-out infinite;
+}
+.hero-scene .pine-twinkle-b {
+  animation: ccPineTwinkle 3.3s ease-in-out 0.9s infinite;
+}
+.hero-scene .pine-twinkle-c {
+  animation: ccPineTwinkle 3.9s ease-in-out 1.7s infinite;
+}
+.hero-scene .pine-star-glow {
+  animation: ccStarPulse 3.2s ease-in-out infinite;
+}
+.hero-scene .sky-sparkle-a,
+.sidebar-snowbank .sky-sparkle-a,
+.brand-snowcap .sky-sparkle-a,
+.main-snowcap-left .sky-sparkle-a,
+.main-snowcap-right .sky-sparkle-a,
+.card-snowcap .sky-sparkle-a {
+  animation: ccSkySparkle 3.6s ease-in-out infinite;
+}
+.hero-scene .sky-sparkle-b,
+.sidebar-snowbank .sky-sparkle-b,
+.brand-snowcap .sky-sparkle-b,
+.main-snowcap-left .sky-sparkle-b,
+.main-snowcap-right .sky-sparkle-b,
+.card-snowcap .sky-sparkle-b {
+  animation: ccSkySparkle 4.4s ease-in-out 1.4s infinite;
+}
+
+/* Brief brush-away snow sweep triggered via html[data-snow-brushing="1"] */
+@keyframes ccSnowSweep {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(10px) scaleY(0.75); }
+}
+[data-snow-brushing="1"] .snow-cap,
+[data-snow-brushing="1"] .brand-snowcap,
+[data-snow-brushing="1"] .card-snowcap,
+[data-snow-brushing="1"] .main-snowcap-left,
+[data-snow-brushing="1"] .main-snowcap-right,
+[data-snow-brushing="1"] .sidebar-snowbank {
+  animation: ccSnowSweep 0.6s ease-in forwards;
+}
+[data-snow-brushing="1"] #snowCanvas {
+  opacity: 0 !important;
+  transition: opacity 0.5s ease;
+}
+
+/* Global snow toggle — keeps the cozy .hero-scene pines visible */
+[data-snow="off"] .snow-cap,
+[data-snow="off"] .sidebar-snowbank,
+[data-snow="off"] .brand-snowcap,
+[data-snow="off"] .card-snowcap,
+[data-snow="off"] .main-snowcap-left,
+[data-snow="off"] .main-snowcap-right,
+[data-snow="off"] #snowCanvas {
+  display: none !important;
+}
+
+/* ── Wallpaper Card Hover Overlay HUD (zero blur, crisp OLED scrim) ─────── */
+.wp-card {
+  position: relative;
+  overflow: hidden;
+}
+.wp-thumb-wrap {
+  position: relative;
+  overflow: hidden;
+  line-height: 0;
+  background: #040406;
+}
+
+/* Subtle non-hover corner badge (LIVE / 4K / sparkle) */
+.wp-anim-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 22px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  line-height: 1;
+  background: rgba(6, 8, 12, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fef08a;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+.wp-anim-badge.is-live {
+  background: var(--hud-live-bg);
+  border-color: var(--hud-live-border);
+  color: var(--hud-live-text);
+  box-shadow: 0 0 0 1px var(--hud-live-ring);
+}
+.wp-anim-badge.is-static {
+  background: var(--hud-static-bg);
+  border-color: var(--hud-static-border);
+  color: var(--hud-static-text);
+}
+.wp-anim-badge.is-oled {
+  background: #000000;
+  border-color: rgba(250, 250, 250, 0.55);
+  color: #fafafa;
+}
+.wp-anim-badge.is-4k {
+  background: rgba(28, 22, 6, 0.92);
+  border-color: rgba(253, 224, 71, 0.65);
+  color: #fde047;
+}
+
+/* Hover scrim anchored over .wp-thumb container (compact for ~118px landscape height) */
+.wp-hover-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--hud-scrim);
+  opacity: 0;
+  pointer-events: none;
+  line-height: 1.2;
+  overflow: hidden;
+  transition: opacity 0.15s ease;
+}
+.wp-card:hover .wp-hover-hud,
+.wp-card:focus-within .wp-hover-hud {
+  opacity: 1;
+  pointer-events: auto;
+}
+.wp-card:hover .wp-anim-badge,
+.wp-card:focus-within .wp-anim-badge {
+  opacity: 0;
+}
+
+.wp-hover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  pointer-events: none;
+}
+.wp-hover-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wp-anim-status {
+  display: inline-block;
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--hud-static-bg);
+  border: 1px solid var(--hud-static-border);
+  color: var(--hud-static-text);
+}
+.wp-anim-status.is-live {
+  background: var(--hud-live-bg);
+  border-color: var(--hud-live-border);
+  color: var(--hud-live-text);
+  box-shadow: 0 0 0 1px var(--hud-live-ring);
+}
+.wp-anim-status.is-static {
+  background: var(--hud-static-bg);
+  border-color: var(--hud-static-border);
+  color: var(--hud-static-text);
+}
+.wp-anim-status.is-oled {
+  background: #000000;
+  border-color: rgba(250, 250, 250, 0.55);
+  color: #fafafa;
+}
+.wp-anim-status.is-4k {
+  background: rgba(28, 22, 6, 0.92);
+  border-color: rgba(253, 224, 71, 0.65);
+  color: #fde047;
+}
+
+.wp-anim-desc {
+  width: 100%;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.wp-hover-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.wp-mini-btn {
+  display: block;
+  text-align: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 12, 16, 0.94);
+  color: #f4f4f5;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+/* True 9:16 portrait gallery columns without square-ish cropping */
+#gridPort {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+.wp-thumb.portrait {
+  aspect-ratio: 9 / 16;
+  max-height: none;
+  object-fit: cover;
+}
+#gridPort .wp-hover-actions {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+#gridPort .wp-mini-btn {
+  padding: 3px 5px;
+  font-size: 9.5px;
+}
+.wp-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--wp-hover-glow);
+  color: #ffffff;
+}
+.wp-mini-btn:active {
+  transform: scale(0.97);
+}
+.wp-mini-btn:focus-visible {
+  outline: 1.5px solid var(--wp-hover-glow);
+  outline-offset: 1px;
+}
+.wp-mini-btn.is-live,
+.wp-mini-btn.is-active {
+  background: var(--hud-live-bg);
+  border-color: var(--hud-live-border);
+  color: var(--hud-live-text);
+}
+.wp-mini-btn.is-live:hover,
+.wp-mini-btn.is-active:hover {
+  background: rgba(8, 52, 58, 0.96);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+.wp-mini-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #050507;
+}
+.wp-mini-btn.is-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #050507;
+  filter: brightness(0.92);
+}
+
+/* ── Home Active-Wallpapers Strip ───────────────────────────────────────── */
+.home-wp-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.home-wp-previews {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.home-wp-mini {
+  position: relative;
+  flex-shrink: 0;
+  width: 150px;
+  height: 84px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #060609;
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+.home-wp-mini.is-portrait,
+.home-wp-mini.portrait {
+  width: 48px;
+  height: 84px;
+  aspect-ratio: 9 / 16;
+}
+.home-wp-mini:hover,
+.home-wp-mini:focus-visible {
+  border-color: var(--wp-hover-glow);
+  box-shadow: 0 0 0 1px var(--wp-hover-glow);
+  transform: translateY(-1px);
+  outline: none;
+}
+.home-wp-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.home-wp-mini-label {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  max-width: calc(100% - 10px);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f4f5;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.home-wp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+  flex: 1 1 180px;
+}
+.home-wp-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.home-wp-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.home-wp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ── Responsive rules ───────────────────────────────────────────────────── */
+@media (max-width: 1120px) {
+  .hero {
+    padding: 20px 18px;
+    gap: 12px;
+  }
+  .hero-scene {
+    min-width: 150px;
+    flex: 1 1 150px;
+    margin-bottom: -19px;
+  }
+  .hero-clock {
+    font-size: 40px;
+  }
+  .hero-clock .sec {
+    font-size: 24px;
+  }
+  .ny-badge {
+    padding: 12px 14px 10px;
+  }
+  .ny-big {
+    font-size: 17px;
+  }
+  .app-shell > .main-snowcap-left {
+    width: 120px;
+  }
+  .app-shell > .main-snowcap-right {
+    width: 104px;
+  }
+}
+
+/* Hide centerpiece pines before .hero can wrap (1080px gives comfortable room) */
+@media (max-width: 1080px) {
+  .hero {
+    flex-wrap: wrap;
+  }
+  .hero-scene {
+    display: none;
+  }
+}
+
+/* Reflow Home Strip actions on narrow windows */
+@media (max-width: 980px) {
+  .home-wp-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* Respect OS reduced-motion setting unless user explicitly toggled snow back on */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-snow-motion="force"]) .hero-scene .pine-twinkle-a,
+  html:not([data-snow-motion="force"]) .hero-scene .pine-twinkle-b,
+  html:not([data-snow-motion="force"]) .hero-scene .pine-twinkle-c,
+  html:not([data-snow-motion="force"]) .hero-scene .pine-star-glow,
+  html:not([data-snow-motion="force"]) .hero-scene .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .hero-scene .sky-sparkle-b,
+  html:not([data-snow-motion="force"]) .sidebar-snowbank .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .sidebar-snowbank .sky-sparkle-b,
+  html:not([data-snow-motion="force"]) .brand-snowcap .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .brand-snowcap .sky-sparkle-b,
+  html:not([data-snow-motion="force"]) .main-snowcap-left .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .main-snowcap-left .sky-sparkle-b,
+  html:not([data-snow-motion="force"]) .main-snowcap-right .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .main-snowcap-right .sky-sparkle-b,
+  html:not([data-snow-motion="force"]) .card-snowcap .sky-sparkle-a,
+  html:not([data-snow-motion="force"]) .card-snowcap .sky-sparkle-b {
+    animation: none;
+  }
+  [data-snow-brushing="1"] .snow-cap,
+  [data-snow-brushing="1"] .brand-snowcap,
+  [data-snow-brushing="1"] .card-snowcap,
+  [data-snow-brushing="1"] .main-snowcap-left,
+  [data-snow-brushing="1"] .main-snowcap-right,
+  [data-snow-brushing="1"] .sidebar-snowbank {
+    animation: none;
+    opacity: 0;
+  }
+  .wp-hover-hud,
+  .wp-anim-badge,
+  .wp-mini-btn,
+  .home-wp-mini {
+    transition: none;
+  }
+}

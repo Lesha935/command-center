@@ -1,0 +1,545 @@
+{
+  "landscape": [
+    {
+      "file": "calm_cabin_snow_land.png",
+      "title": "Домик у зимнего озера",
+      "mood_tint": [110, 145, 195],
+      "warm_tint": [255, 198, 115],
+      "sky_y_max": 0.3,
+      "water": {
+        "enabled": true,
+        "y_min": 0.585,
+        "y_max": 1.0,
+        "ripple_strength": 1.8
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.3
+      },
+      "fog_band": {
+        "y_min": 0.44,
+        "y_max": 0.585,
+        "opacity": 0.16
+      },
+      "lights": [
+        {"x": 0.356, "y": 0.553, "r": 0.032, "color": [255, 210, 130], "kind": "lantern", "flicker": 0.22},
+        {"x": 0.367, "y": 0.561, "r": 0.028, "color": [255, 185, 95], "kind": "window", "flicker": 0.14},
+        {"x": 0.376, "y": 0.561, "r": 0.016, "color": [255, 225, 175], "kind": "window", "flicker": 0.1},
+        {"x": 0.356, "y": 0.635, "r": 0.026, "color": [255, 195, 115], "kind": "reflection", "flicker": 0.28}
+      ],
+      "lamp_cones": [],
+      "smoke": [
+        {"x": 0.339, "y": 0.514, "scale": 0.85, "kind": "chimney"}
+      ],
+      "snow": {
+        "density": 0.85,
+        "wind": 0.22,
+        "bokeh_chance": 0.06,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "pin_snow_street_land.png",
+      "title": "Трасса в ночном тумане",
+      "mood_tint": [95, 115, 112],
+      "warm_tint": [210, 222, 185],
+      "sky_y_max": 0.73,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.25,
+        "y_max": 0.76,
+        "opacity": 0.3
+      },
+      "lights": [
+        {"x": 0.354, "y": 0.314, "r": 0.048, "color": [235, 244, 212], "kind": "streetlamp", "flicker": 0.06},
+        {"x": 0.452, "y": 0.479, "r": 0.03, "color": [228, 238, 206], "kind": "streetlamp", "flicker": 0.06},
+        {"x": 0.5, "y": 0.547, "r": 0.02, "color": [222, 232, 200], "kind": "streetlamp", "flicker": 0.05},
+        {"x": 0.531, "y": 0.584, "r": 0.015, "color": [215, 225, 195], "kind": "streetlamp", "flicker": 0.05},
+        {"x": 0.561, "y": 0.605, "r": 0.012, "color": [210, 220, 188], "kind": "streetlamp", "flicker": 0.04},
+        {"x": 0.578, "y": 0.621, "r": 0.01, "color": [202, 212, 180], "kind": "streetlamp", "flicker": 0.04},
+        {"x": 0.599, "y": 0.633, "r": 0.008, "color": [182, 186, 154], "kind": "streetlamp", "flicker": 0.04},
+        {"x": 0.616, "y": 0.642, "r": 0.006, "color": [140, 148, 130], "kind": "streetlamp", "flicker": 0.03},
+        {"x": 0.5738, "y": 0.7243, "r": 0.016, "color": [255, 38, 32], "kind": "taillight", "flicker": 0.06},
+        {"x": 0.6043, "y": 0.7243, "r": 0.016, "color": [255, 36, 28], "kind": "taillight", "flicker": 0.06},
+        {"x": 0.5885, "y": 0.725, "r": 0.008, "color": [255, 190, 120], "kind": "license_plate", "flicker": 0.03}
+      ],
+      "lamp_cones": [
+        {"x": 0.354, "y": 0.314, "dir_x": 0.52, "spread": 0.24, "length": 0.42, "color": [188, 202, 168]},
+        {"x": 0.452, "y": 0.479, "dir_x": 0.48, "spread": 0.22, "length": 0.26, "color": [178, 192, 158]},
+        {"x": 0.5, "y": 0.547, "dir_x": 0.45, "spread": 0.2, "length": 0.18, "color": [168, 180, 150]},
+        {"x": 0.531, "y": 0.584, "dir_x": 0.42, "spread": 0.18, "length": 0.13, "color": [158, 170, 142]},
+        {"x": 0.561, "y": 0.605, "dir_x": 0.4, "spread": 0.17, "length": 0.095, "color": [148, 160, 134]},
+        {"x": 0.578, "y": 0.621, "dir_x": 0.38, "spread": 0.16, "length": 0.075, "color": [138, 150, 126]},
+        {"x": 0.599, "y": 0.633, "dir_x": 0.35, "spread": 0.15, "length": 0.055, "color": [125, 136, 115]}
+      ],
+      "smoke": [],
+      "snow": {
+        "density": 1.15,
+        "wind": 0.3,
+        "bokeh_chance": 0.1,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "cozy_town_land.png",
+      "title": "Тихая деревня · Снегопад",
+      "mood_tint": [110, 145, 185],
+      "warm_tint": [255, 200, 120],
+      "sky_y_max": 0.55,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.54,
+        "y_max": 0.72,
+        "opacity": 0.18
+      },
+      "lights": [
+        {"x": 0.4497, "y": 0.8142, "r": 0.042, "color": [255, 222, 155], "kind": "lantern", "flicker": 0.18},
+        {"x": 0.6044, "y": 0.7951, "r": 0.028, "color": [255, 220, 150], "kind": "lantern", "flicker": 0.16},
+        {"x": 0.614, "y": 0.7697, "r": 0.02, "color": [255, 215, 145], "kind": "lantern", "flicker": 0.15},
+        {"x": 0.5827, "y": 0.755, "r": 0.015, "color": [255, 210, 140], "kind": "lantern", "flicker": 0.14},
+        {"x": 0.254, "y": 0.779, "r": 0.014, "color": [255, 185, 95], "kind": "window", "flicker": 0.2},
+        {"x": 0.349, "y": 0.771, "r": 0.016, "color": [255, 190, 100], "kind": "window", "flicker": 0.22},
+        {"x": 0.319, "y": 0.865, "r": 0.02, "color": [255, 195, 105], "kind": "window", "flicker": 0.2},
+        {"x": 0.368, "y": 0.855, "r": 0.02, "color": [255, 198, 110], "kind": "window", "flicker": 0.22},
+        {"x": 0.469, "y": 0.821, "r": 0.014, "color": [255, 195, 105], "kind": "window", "flicker": 0.18},
+        {"x": 0.503, "y": 0.818, "r": 0.008, "color": [255, 188, 100], "kind": "window", "flicker": 0.14},
+        {"x": 0.626, "y": 0.743, "r": 0.009, "color": [255, 190, 105], "kind": "window", "flicker": 0.15},
+        {"x": 0.651, "y": 0.833, "r": 0.012, "color": [255, 192, 102], "kind": "window", "flicker": 0.16},
+        {"x": 0.675, "y": 0.832, "r": 0.013, "color": [255, 195, 108], "kind": "window", "flicker": 0.16}
+      ],
+      "lamp_cones": [
+        {"x": 0.4497, "y": 0.8142, "dir_x": 0.0, "spread": 0.35, "length": 0.1, "color": [255, 215, 145]},
+        {"x": 0.6044, "y": 0.7951, "dir_x": 0.0, "spread": 0.32, "length": 0.075, "color": [255, 212, 140]},
+        {"x": 0.614, "y": 0.7697, "dir_x": 0.0, "spread": 0.28, "length": 0.05, "color": [255, 210, 138]}
+      ],
+      "smoke": [
+        {"x": 0.312, "y": 0.686, "scale": 1.25, "kind": "chimney"},
+        {"x": 0.459, "y": 0.718, "scale": 0.85, "kind": "chimney"},
+        {"x": 0.68, "y": 0.728, "scale": 0.85, "kind": "chimney"},
+        {"x": 0.778, "y": 0.739, "scale": 1.05, "kind": "chimney"}
+      ],
+      "snow": {
+        "density": 1.25,
+        "wind": 0.18,
+        "bokeh_chance": 0.1,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "cozy_window_land.png",
+      "title": "Уютное окно в ночь",
+      "mood_tint": [95, 135, 180],
+      "warm_tint": [255, 200, 128],
+      "sky_y_max": 0.5,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.34,
+        "y_max": 0.52,
+        "opacity": 0.14
+      },
+      "lights": [
+        {"x": 0.146, "y": 0.172, "r": 0.014, "color": [255, 212, 140], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.139, "y": 0.232, "r": 0.016, "color": [255, 214, 142], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.142, "y": 0.293, "r": 0.016, "color": [255, 210, 136], "kind": "fairy", "flicker": 0.28},
+        {"x": 0.127, "y": 0.352, "r": 0.02, "color": [255, 215, 145], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.137, "y": 0.415, "r": 0.012, "color": [255, 208, 135], "kind": "fairy", "flicker": 0.3},
+        {"x": 0.15, "y": 0.474, "r": 0.014, "color": [255, 210, 138], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.15, "y": 0.536, "r": 0.014, "color": [255, 212, 140], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.127, "y": 0.589, "r": 0.018, "color": [255, 215, 145], "kind": "fairy", "flicker": 0.22},
+        {"x": 0.138, "y": 0.648, "r": 0.013, "color": [255, 208, 135], "kind": "fairy", "flicker": 0.28},
+        {"x": 0.133, "y": 0.705, "r": 0.013, "color": [255, 210, 138], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.111, "y": 0.758, "r": 0.014, "color": [255, 210, 136], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.08, "y": 0.79, "r": 0.019, "color": [255, 215, 144], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.048, "y": 0.895, "r": 0.012, "color": [255, 208, 136], "kind": "fairy", "flicker": 0.28},
+        {"x": 0.904, "y": 0.026, "r": 0.016, "color": [255, 216, 148], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.919, "y": 0.11, "r": 0.016, "color": [255, 216, 146], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.899, "y": 0.212, "r": 0.016, "color": [255, 214, 144], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.892, "y": 0.31, "r": 0.017, "color": [255, 216, 146], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.91, "y": 0.401, "r": 0.016, "color": [255, 214, 144], "kind": "fairy", "flicker": 0.27},
+        {"x": 0.915, "y": 0.497, "r": 0.017, "color": [255, 216, 146], "kind": "fairy", "flicker": 0.23},
+        {"x": 0.896, "y": 0.587, "r": 0.017, "color": [255, 214, 144], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.913, "y": 0.684, "r": 0.017, "color": [255, 214, 144], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.876, "y": 0.751, "r": 0.012, "color": [255, 212, 140], "kind": "fairy", "flicker": 0.28},
+        {"x": 0.886, "y": 0.772, "r": 0.017, "color": [255, 216, 148], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.909, "y": 0.864, "r": 0.016, "color": [255, 214, 144], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.582, "y": 0.536, "r": 0.01, "color": [255, 200, 125], "kind": "window", "flicker": 0.18},
+        {"x": 0.611, "y": 0.543, "r": 0.01, "color": [255, 200, 125], "kind": "window", "flicker": 0.18},
+        {"x": 0.717, "y": 0.558, "r": 0.012, "color": [255, 202, 128], "kind": "window", "flicker": 0.2},
+        {"x": 0.8, "y": 0.531, "r": 0.008, "color": [255, 198, 122], "kind": "window", "flicker": 0.18},
+        {"x": 0.81, "y": 0.547, "r": 0.01, "color": [255, 200, 126], "kind": "window", "flicker": 0.2}
+      ],
+      "lamp_cones": [],
+      "smoke": [
+        {"x": 0.728, "y": 0.795, "scale": 1.15, "kind": "mug"}
+      ],
+      "snow": {
+        "density": 1.3,
+        "wind": 0.25,
+        "bokeh_chance": 0.14,
+        "is_indoor_window": true,
+        "window_clip": {
+          "x_min": 0.181,
+          "x_max": 0.878,
+          "y_min": 0.0,
+          "y_max": 0.876,
+          "polygon": [
+            [0.181, 0.174],
+            [0.793, 0.0],
+            [0.878, 0.0],
+            [0.878, 0.876],
+            [0.181, 0.742]
+          ],
+          "mug_occluder": {
+            "x_min": 0.68,
+            "x_max": 0.812,
+            "y_min": 0.778,
+            "y_max": 0.9
+          }
+        }
+      }
+    },
+    {
+      "file": "aurora_lake_land.png",
+      "title": "Северное сияние над озером",
+      "mood_tint": [95, 165, 170],
+      "warm_tint": [255, 205, 130],
+      "sky_y_max": 0.5,
+      "water": {
+        "enabled": true,
+        "y_min": 0.562,
+        "y_max": 1.0,
+        "ripple_strength": 1.2
+      },
+      "aurora": {
+        "enabled": true,
+        "y_min": 0.0,
+        "y_max": 0.46
+      },
+      "fog_band": {
+        "y_min": 0.48,
+        "y_max": 0.57,
+        "opacity": 0.14
+      },
+      "lights": [
+        {"x": 0.3679, "y": 0.5329, "r": 0.018, "color": [255, 212, 138], "kind": "window", "flicker": 0.18},
+        {"x": 0.3742, "y": 0.5317, "r": 0.01, "color": [255, 202, 125], "kind": "window", "flicker": 0.16},
+        {"x": 0.3635, "y": 0.5321, "r": 0.008, "color": [255, 195, 115], "kind": "window", "flicker": 0.16},
+        {"x": 0.3679, "y": 0.601, "r": 0.018, "color": [255, 200, 125], "kind": "reflection", "flicker": 0.22}
+      ],
+      "lamp_cones": [],
+      "smoke": [
+        {"x": 0.361, "y": 0.503, "scale": 0.55, "kind": "chimney"}
+      ],
+      "snow": {
+        "density": 0.7,
+        "wind": 0.16,
+        "bokeh_chance": 0.07,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "calm_mist_woods_land.png",
+      "title": "Горные ели в сумерках",
+      "mood_tint": [135, 130, 170],
+      "warm_tint": [250, 158, 142],
+      "sky_y_max": 0.34,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.45,
+        "y_max": 0.68,
+        "opacity": 0.28
+      },
+      "lights": [
+        {"x": 0.84, "y": 0.17, "r": 0.16, "color": [252, 162, 146], "kind": "horizon_glow", "flicker": 0.05},
+        {"x": 0.18, "y": 0.25, "r": 0.11, "color": [240, 148, 138], "kind": "horizon_glow", "flicker": 0.05}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 0.85,
+        "wind": 0.24,
+        "bokeh_chance": 0.08,
+        "is_indoor_window": false
+      }
+    }
+  ],
+  "portrait": [
+    {
+      "file": "aurora_lake_port.png",
+      "title": "Северное сияние над льдом",
+      "mood_tint": [95, 165, 175],
+      "warm_tint": [255, 205, 130],
+      "sky_y_max": 0.55,
+      "water": {
+        "enabled": true,
+        "y_min": 0.6,
+        "y_max": 1.0,
+        "ripple_strength": 1.2
+      },
+      "aurora": {
+        "enabled": true,
+        "y_min": 0.08,
+        "y_max": 0.5
+      },
+      "fog_band": {
+        "y_min": 0.53,
+        "y_max": 0.61,
+        "opacity": 0.14
+      },
+      "lights": [
+        {"x": 0.2887, "y": 0.5775, "r": 0.024, "color": [255, 215, 140], "kind": "window", "flicker": 0.18},
+        {"x": 0.3003, "y": 0.5763, "r": 0.014, "color": [255, 205, 128], "kind": "window", "flicker": 0.16},
+        {"x": 0.2883, "y": 0.637, "r": 0.024, "color": [255, 200, 125], "kind": "reflection", "flicker": 0.22}
+      ],
+      "lamp_cones": [],
+      "smoke": [
+        {"x": 0.278, "y": 0.553, "scale": 0.6, "kind": "chimney"}
+      ],
+      "snow": {
+        "density": 0.7,
+        "wind": 0.16,
+        "bokeh_chance": 0.07,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "pin_forest_p1_port.png",
+      "title": "Туманный лес · Ночь",
+      "mood_tint": [115, 165, 192],
+      "warm_tint": [190, 235, 248],
+      "sky_y_max": 0.55,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.3,
+        "y_max": 0.72,
+        "opacity": 0.34
+      },
+      "lights": [
+        {"x": 0.46, "y": 0.44, "r": 0.24, "color": [192, 236, 248], "kind": "mist_glow", "flicker": 0.08}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 0.8,
+        "wind": 0.14,
+        "bokeh_chance": 0.09,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "pin_stars_p1_port.png",
+      "title": "Гора и месяц · Тишина",
+      "mood_tint": [105, 102, 152],
+      "warm_tint": [245, 192, 172],
+      "sky_y_max": 0.56,
+      "stars_boost": true,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.59,
+        "y_max": 0.7,
+        "opacity": 0.22
+      },
+      "lights": [
+        {"x": 0.5027, "y": 0.4791, "r": 0.055, "color": [245, 245, 255], "kind": "moon", "flicker": 0.04},
+        {"x": 0.88, "y": 0.59, "r": 0.18, "color": [242, 176, 158], "kind": "horizon_glow", "flicker": 0.04}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 0.3,
+        "wind": 0.08,
+        "bokeh_chance": 0.05,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "calm_moon_p1_port.png",
+      "title": "Луна в чёрном небе",
+      "mood_tint": [180, 185, 200],
+      "warm_tint": [225, 225, 220],
+      "sky_y_max": 1.0,
+      "stars_boost": true,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "opacity": 0.0
+      },
+      "lights": [
+        {"x": 0.56, "y": 0.51, "r": 0.33, "color": [215, 218, 225], "kind": "moon", "flicker": 0.03}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 0.0,
+        "wind": 0.0,
+        "bokeh_chance": 0.0,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "pin_snow_p2_port.png",
+      "title": "Зимняя дорога под сиянием",
+      "mood_tint": [135, 130, 205],
+      "warm_tint": [250, 195, 228],
+      "sky_y_max": 0.48,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": true,
+        "y_min": 0.0,
+        "y_max": 0.42
+      },
+      "fog_band": {
+        "y_min": 0.44,
+        "y_max": 0.56,
+        "opacity": 0.16
+      },
+      "lights": [
+        {"x": 0.3, "y": 0.233, "r": 0.015, "color": [235, 255, 248], "kind": "star", "flicker": 0.22},
+        {"x": 0.49, "y": 0.69, "r": 0.045, "color": [255, 105, 155], "kind": "trail", "flicker": 0.14},
+        {"x": 0.456, "y": 0.88, "r": 0.055, "color": [255, 100, 148], "kind": "trail", "flicker": 0.12},
+        {"x": 0.555, "y": 0.69, "r": 0.045, "color": [150, 245, 255], "kind": "trail", "flicker": 0.14},
+        {"x": 0.576, "y": 0.88, "r": 0.055, "color": [145, 242, 255], "kind": "trail", "flicker": 0.12},
+        {"x": 0.18, "y": 0.43, "r": 0.18, "color": [248, 195, 224], "kind": "horizon_glow", "flicker": 0.04}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 0.9,
+        "wind": 0.2,
+        "bokeh_chance": 0.08,
+        "is_indoor_window": false
+      }
+    },
+    {
+      "file": "neon_city_port.png",
+      "title": "Огни ночного города",
+      "mood_tint": [90, 130, 175],
+      "warm_tint": [255, 212, 150],
+      "sky_y_max": 0.48,
+      "water": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0,
+        "ripple_strength": 0.0
+      },
+      "aurora": {
+        "enabled": false,
+        "y_min": 0.0,
+        "y_max": 0.0
+      },
+      "fog_band": {
+        "y_min": 0.34,
+        "y_max": 0.56,
+        "opacity": 0.16
+      },
+      "lights": [
+        {"x": 0.634, "y": 0.426, "r": 0.045, "color": [145, 225, 245], "kind": "neon", "flicker": 0.08},
+        {"x": 0.376, "y": 0.493, "r": 0.055, "color": [120, 220, 248], "kind": "neon", "flicker": 0.08},
+        {"x": 0.545, "y": 0.512, "r": 0.036, "color": [160, 155, 255], "kind": "neon", "flicker": 0.09},
+        {"x": 0.483, "y": 0.554, "r": 0.032, "color": [100, 232, 230], "kind": "neon", "flicker": 0.08},
+        {"x": 0.292, "y": 0.544, "r": 0.028, "color": [115, 220, 245], "kind": "neon", "flicker": 0.07},
+        {"x": 0.842, "y": 0.469, "r": 0.055, "color": [185, 145, 255], "kind": "neon", "flicker": 0.08},
+        {"x": 0.855, "y": 0.567, "r": 0.035, "color": [165, 130, 255], "kind": "neon", "flicker": 0.08},
+        {"x": 0.682, "y": 0.656, "r": 0.038, "color": [140, 235, 248], "kind": "neon", "flicker": 0.1},
+        {"x": 0.07, "y": 0.808, "r": 0.022, "color": [255, 218, 155], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.106, "y": 0.799, "r": 0.018, "color": [255, 215, 150], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.194, "y": 0.731, "r": 0.024, "color": [255, 218, 158], "kind": "fairy", "flicker": 0.22},
+        {"x": 0.248, "y": 0.751, "r": 0.022, "color": [255, 216, 152], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.293, "y": 0.767, "r": 0.018, "color": [255, 216, 154], "kind": "fairy", "flicker": 0.26},
+        {"x": 0.331, "y": 0.694, "r": 0.024, "color": [255, 220, 160], "kind": "fairy", "flicker": 0.22},
+        {"x": 0.372, "y": 0.719, "r": 0.022, "color": [255, 216, 154], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.42, "y": 0.681, "r": 0.02, "color": [255, 218, 156], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.499, "y": 0.663, "r": 0.026, "color": [255, 222, 162], "kind": "fairy", "flicker": 0.2},
+        {"x": 0.677, "y": 0.67, "r": 0.018, "color": [255, 216, 154], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.703, "y": 0.672, "r": 0.02, "color": [255, 218, 158], "kind": "fairy", "flicker": 0.24},
+        {"x": 0.9, "y": 0.685, "r": 0.018, "color": [255, 216, 152], "kind": "fairy", "flicker": 0.25},
+        {"x": 0.934, "y": 0.684, "r": 0.018, "color": [255, 218, 155], "kind": "fairy", "flicker": 0.24}
+      ],
+      "lamp_cones": [],
+      "smoke": [],
+      "snow": {
+        "density": 1.15,
+        "wind": 0.22,
+        "bokeh_chance": 0.12,
+        "is_indoor_window": false
+      }
+    }
+  ]
+}

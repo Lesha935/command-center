@@ -1,0 +1,163 @@
+/* Custom Crisp Vector Icon System (Zero Blur · Pure OLED Friendly) */
+.cc-ico {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  flex-shrink: 0;
+  vertical-align: -0.17em;
+  color: currentColor;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: geometricPrecision;
+  pointer-events: none;
+}
+
+/* Slightly spaced when leading text inside buttons/titles/pills */
+.cc-ico.cc-ico-inline {
+  margin-right: 0.28em;
+}
+.cc-ico.cc-ico-trail {
+  margin-left: 0.24em;
+  margin-right: 0;
+}
+.cc-ico.cc-ico-only {
+  margin-right: 0;
+}
+
+/* Navigation sidebar icons — uniform, crisp, balanced weight */
+.nav-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: color 0.14s ease, transform 0.14s ease;
+}
+.nav-ico .cc-ico {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  vertical-align: 0;
+  margin: 0;
+}
+.nav-btn:hover .nav-ico {
+  color: var(--text);
+}
+.nav-btn.active .nav-ico {
+  color: var(--accent);
+}
+.nav-btn.active .nav-ico .cc-ico {
+  stroke-width: 1.95;
+}
+.nav-btn.soon .nav-ico {
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+/* Launcher tiles — clean bold vector glyphs */
+.tile-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--surface-raised, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.tile-ico .cc-ico {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+  margin: 0;
+}
+.tile:hover .tile-ico {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+/* Semantic minimal tints only where status clarity helps */
+.cc-ico-dot-ok {
+  width: 0.62em;
+  height: 0.62em;
+  vertical-align: 0.06em;
+  color: var(--ok, #34d399);
+  fill: currentColor;
+  stroke: none;
+}
+.cc-ico-warn {
+  color: var(--warn, #fbbf24);
+}
+.cc-ico-danger {
+  color: var(--danger, #fb7185);
+}
+.cc-ico-live {
+  color: var(--accent);
+}
+
+/* Crisp compact sizing inside pills & badges */
+.pill .cc-ico,
+.nav-badge .cc-ico,
+.wp-anim-badge .cc-ico,
+.wp-anim-status .cc-ico,
+.wp-mini-btn .cc-ico,
+.tab-btn .cc-ico,
+.btn-sm .cc-ico {
+  width: 0.96em;
+  height: 0.96em;
+  vertical-align: -0.14em;
+  stroke-width: 1.9;
+}
+
+/* Centered inside button headers & command palette icons */
+.cc-pal-ico .cc-ico,
+.cc-cmd-ico .cc-ico,
+.cc-cmd-hint-ico .cc-ico,
+.bs-search-ico .cc-ico {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: 0;
+}
+.v-empty-ico .cc-ico {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  vertical-align: 0;
+  stroke-width: 1.65;
+}
+.page-title .cc-ico {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.12em;
+}
+.card-title .cc-ico {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  color: var(--accent);
+}
+.btn-primary .cc-ico,
+.btn-ok .cc-ico,
+.btn-danger .cc-ico {
+  color: currentColor;
+}
+.btn .cc-ico {
+  stroke-width: 1.85;
+}
+.ny-small .cc-ico {
+  color: var(--gold, #fde047);
+}
+.media-stage .cc-ico {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.5;
+  color: var(--muted);
+  margin: 0;
+}

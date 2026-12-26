@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Night Snow Movie Wallpaper</title>
+<style>
+  :root {
+    --hud-bg: rgba(6, 9, 18, 0.78);
+    --hud-bg-cal: rgba(6, 9, 18, 0.82);
+    --hud-border: rgba(145, 228, 255, 0.34);
+    --hud-accent: #38d2ff;
+    --hud-accent-soft: #9ce8ff;
+    --hud-pill-bg: rgba(255, 211, 125, 0.16);
+    --hud-pill-border: rgba(255, 211, 125, 0.46);
+    --hud-pill-text: #ffe2a4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #f4f8ff;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  #vid {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000000;
+    transform: translateZ(0);
+  }
+
+  .fallback-note {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: rgba(205, 222, 245, 0.72);
+    background: #000000;
+    z-index: 2;
+  }
+
+  .hud {
+    position: fixed;
+    top: 52px;
+    right: 56px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+    pointer-events: none;
+    transform-origin: top right;
+    will-change: transform, opacity;
+  }
+  .hud.portrait {
+    top: 64px;
+    left: 50%;
+    right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: top center;
+  }
+  .hud.custom-pos {
+    right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: center center;
+  }
+  .hud.preview-edge {
+    top: 18px;
+    right: 20px;
+  }
+  .hud.portrait.preview-edge {
+    top: 22px;
+    right: auto;
+  }
+
+  .clock-card {
+    padding: 18px 26px;
+    border-radius: 22px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    text-align: right;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .hud.portrait .clock-card,
+  .hud.custom-pos .clock-card {
+    text-align: center;
+  }
+  .time {
+    font-size: 58px;
+    font-weight: 300;
+    letter-spacing: -1.6px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(135deg, #ffffff 28%, var(--hud-accent-soft) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .date-line {
+    margin-top: 7px;
+    font-size: 13px;
+    letter-spacing: 1.25px;
+    text-transform: uppercase;
+    color: rgba(220, 234, 255, 0.86);
+  }
+  .ny-pill {
+    margin-top: 9px;
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    letter-spacing: 0.35px;
+    font-variant-numeric: tabular-nums;
+    background: var(--hud-pill-bg);
+    border: 1px solid var(--hud-pill-border);
+    color: var(--hud-pill-text);
+  }
+
+  .cal-card {
+    width: 288px;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: var(--hud-bg-cal);
+    border: 1px solid var(--hud-border);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .cal-card.compact {
+    width: auto;
+    padding: 13px 22px;
+    white-space: nowrap;
+  }
+  .compact-badge {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .compact-day {
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-accent);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  .compact-sep {
+    width: 1px;
+    height: 42px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .compact-month {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    line-height: 1.15;
+    color: #f4f8ff;
+  }
+  .compact-year {
+    font-size: 14px;
+    color: rgba(214, 230, 255, 0.84);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.6px;
+  }
+
+  .cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .cal-month {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+  .cal-year {
+    font-size: 12px;
+    color: var(--hud-accent-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .cal-dow {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(188, 206, 232, 0.76);
+    padding-bottom: 4px;
+  }
+  .cal-dow.wk { color: rgba(255, 204, 128, 0.88); }
+  .cal-day {
+    font-size: 12.5px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+    color: rgba(235, 243, 255, 0.9);
+  }
+  .cal-day.wk { color: rgba(255, 212, 160, 0.88); }
+  .cal-day.today {
+    background: var(--hud-accent);
+    color: #060e1a;
+    font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  .cal-day.ny {
+    border: 1px solid rgba(255, 211, 125, 0.85);
+    color: #ffe2a4;
+    font-weight: 600;
+  }
+
+  .hud.style-minimal .clock-card,
+  .hud.style-minimal .cal-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 8px 10px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  }
+  .hud.style-minimal .time {
+    background: none;
+    -webkit-text-fill-color: #f8fbff;
+    color: #f8fbff;
+  }
+  .hud.style-minimal .cal-head {
+    border-bottom-color: rgba(255, 255, 255, 0.24);
+  }
+  .hud.style-minimal .ny-pill {
+    background: rgba(6, 10, 22, 0.52);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <video id="vid" autoplay loop muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+  <div id="fallbackNote" class="fallback-note hidden">Видео ещё не готово или недоступно.</div>
+  <div id="hud" class="hud">
+    <div id="clockCard" class="clock-card">
+      <div id="timeText" class="time">00:00</div>
+      <div id="dateText" class="date-line"></div>
+      <div id="nyPill" class="ny-pill"></div>
+    </div>
+    <div id="calCard" class="cal-card"></div>
+  </div>
+
+<script>
+(() => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const params = new URLSearchParams(location.search);
+  const parseNum = (key, fallback) => {
+    const raw = params.get(key);
+    if (raw === null || raw.trim() === "") return fallback;
+    const n = parseFloat(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const srcUrl = (params.get("src") || "").trim();
+  const startSec = Math.max(0, parseNum("t", 0));
+  const showClock = params.get("clock") !== "0";
+  const showCal = params.get("cal") !== "0";
+  const isPortrait = params.get("portrait") === "1";
+  const isCompact = params.get("compact") === "1";
+  const isPreview = params.get("preview") === "1";
+  const hudStyle = (params.get("style") || "glass").trim().toLowerCase() === "minimal" ? "minimal" : "glass";
+  const hudOpacity = clamp(parseNum("opacity", 1), 0.2, 1.0);
+  const hudScale = clamp(parseNum("scale", 1), 0.65, 1.6);
+
+  const cxRaw = params.get("cx");
+  const cyRaw = params.get("cy");
+  const hasCustomPos = cxRaw !== null && cyRaw !== null && Number.isFinite(parseFloat(cxRaw)) && Number.isFinite(parseFloat(cyRaw));
+  const cxVal = hasCustomPos ? clamp(parseFloat(cxRaw), 0.04, 0.96) : 0;
+  const cyVal = hasCustomPos ? clamp(parseFloat(cyRaw), 0.04, 0.96) : 0;
+
+  const vid = document.getElementById("vid");
+  const fallbackNote = document.getElementById("fallbackNote");
+  let paused = false;
+  let didInitialSeek = false;
+  let pendingSeekSec = null;
+
+  function applySeek(targetSec) {
+    const sec = Math.max(0, Number(targetSec) || 0);
+    if (vid.readyState < 1) return false;
+    const dur = vid.duration;
+    const maxSec = Number.isFinite(dur) && dur > 0
+      ? Math.max(0, dur - (dur > 1 ? 0.5 : 0.05))
+      : sec;
+    try {
+      vid.currentTime = Math.min(sec, maxSec);
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function safePlay() {
+    if (paused || !srcUrl) return;
+    const p = vid.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+
+  function flushPendingSeek() {
+    if (pendingSeekSec !== null) {
+      const target = pendingSeekSec;
+      if (applySeek(target)) pendingSeekSec = null;
+      return;
+    }
+    if (!didInitialSeek && startSec > 0) {
+      didInitialSeek = applySeek(startSec);
+    }
+  }
+
+  if (srcUrl) {
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.loop = true;
+    vid.playsInline = true;
+    vid.addEventListener("loadedmetadata", () => {
+      fallbackNote.classList.add("hidden");
+      flushPendingSeek();
+      safePlay();
+    });
+    vid.addEventListener("canplay", () => {
+      fallbackNote.classList.add("hidden");
+      flushPendingSeek();
+      safePlay();
+    });
+    vid.addEventListener("playing", () => {
+      fallbackNote.classList.add("hidden");
+    });
+    vid.addEventListener("ended", () => {
+      if (!paused && srcUrl) {
+        applySeek(0);
+        safePlay();
+      }
+    });
+    vid.addEventListener("error", () => {
+      fallbackNote.classList.remove("hidden");
+    });
+    vid.src = srcUrl;
+    vid.load();
+  } else {
+    fallbackNote.classList.remove("hidden");
+  }
+
+  window.seekTo = (sec) => {
+    const target = Math.max(0, Number(sec) || 0);
+    didInitialSeek = true;
+    if (applySeek(target)) {
+      pendingSeekSec = null;
+    } else {
+      pendingSeekSec = target;
+    }
+  };
+
+  // HUD setup
+  const hud = document.getElementById("hud");
+  const clockCard = document.getElementById("clockCard");
+  const calCard = document.getElementById("calCard");
+
+  if (isPortrait) hud.classList.add("portrait");
+  if (hudStyle === "minimal") hud.classList.add("style-minimal");
+  if (isPreview && !hasCustomPos) hud.classList.add("preview-edge");
+  if (hasCustomPos) {
+    hud.classList.add("custom-pos");
+    hud.style.left = `${cxVal * 100}%`;
+    hud.style.top = `${cyVal * 100}%`;
+  }
+
+  const hudVisible = showClock || showCal;
+  if (!showClock) clockCard.classList.add("hidden");
+  if (!showCal) calCard.classList.add("hidden");
+  if (!hudVisible) hud.classList.add("hidden");
+  hud.style.opacity = String(hudOpacity);
+
+  function updateHudTransform() {
+    let effScale = hudScale;
+    if (isPreview) {
+      const vw = Math.max(180, window.innerWidth);
+      const vh = Math.max(120, window.innerHeight);
+      const refW = isPortrait ? 520 : 760;
+      const refH = isPortrait ? 860 : 480;
+      const fit = clamp(Math.min(vw / refW, vh / refH), 0.42, 0.72);
+      effScale = clamp(hudScale * fit, 0.34, 1.15);
+    }
+    if (hasCustomPos) {
+      hud.style.transform = `translate(-50%, -50%) scale(${effScale.toFixed(4)})`;
+    } else if (isPortrait) {
+      hud.style.transform = `translateX(-50%) scale(${effScale.toFixed(4)})`;
+    } else {
+      hud.style.transform = `scale(${effScale.toFixed(4)})`;
+    }
+  }
+  updateHudTransform();
+  window.addEventListener("resize", updateHudTransform);
+
+  const monthsRu = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  const monthsGen = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const daysRu = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  const dows = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  const timeTextEl = document.getElementById("timeText");
+  const dateTextEl = document.getElementById("dateText");
+  const nyPillEl = document.getElementById("nyPill");
+
+  let lastMinuteKey = "";
+  let lastCalKey = "";
+  function renderClockAndCal() {
+    if (!hudVisible) return;
+    const now = new Date();
+    if (showClock) {
+      const minKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+      if (minKey !== lastMinuteKey) {
+        lastMinuteKey = minKey;
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        timeTextEl.textContent = `${hh}:${mm}`;
+        dateTextEl.textContent = `${daysRu[now.getDay()]}, ${now.getDate()} ${monthsGen[now.getMonth()]}`;
+
+        if (now.getMonth() === 11) {
+          const nextYear = now.getFullYear() + 1;
+          const target = new Date(nextYear, 0, 1, 0, 0, 0);
+          const diff = Math.max(0, target - now);
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          nyPillEl.textContent = d > 0
+            ? `До ${nextYear} года: ${d} дн. ${h} ч.`
+            : h > 0
+              ? `До Нового года: ${h} ч. ${mins} мин.`
+              : `До Нового года: ${Math.max(1, mins)} мин.`;
+          nyPillEl.classList.remove("hidden");
+        } else if (now.getMonth() === 0 && now.getDate() <= 7) {
+          nyPillEl.textContent = `С Новым ${now.getFullYear()} годом!`;
+          nyPillEl.classList.remove("hidden");
+        } else {
+          nyPillEl.classList.add("hidden");
+        }
+      }
+    }
+
+    if (!showCal) return;
+    const calKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${isCompact ? 1 : 0}`;
+    if (calKey === lastCalKey) return;
+    lastCalKey = calKey;
+
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const today = now.getDate();
+    if (isCompact) {
+      calCard.classList.add("compact");
+      calCard.innerHTML =
+        `<div class="compact-badge">` +
+          `<div class="compact-day">${today}</div>` +
+          `<div class="compact-sep"></div>` +
+          `<div>` +
+            `<div class="compact-month">${monthsRu[m]}</div>` +
+            `<div class="compact-year">${y}</div>` +
+          `</div>` +
+        `</div>`;
+      return;
+    }
+
+    calCard.classList.remove("compact");
+    const first = new Date(y, m, 1);
+    const startOffset = (first.getDay() + 6) % 7;
+    const total = new Date(y, m + 1, 0).getDate();
+
+    let html = `<div class="cal-head"><span class="cal-month">${monthsRu[m]}</span><span class="cal-year">${y}</span></div><div class="cal-grid">`;
+    dows.forEach((d, idx) => { html += `<div class="cal-dow ${idx >= 5 ? "wk" : ""}">${d}</div>`; });
+    for (let i = 0; i < startOffset; i++) html += `<div></div>`;
+    for (let d = 1; d <= total; d++) {
+      const col = (startOffset + d - 1) % 7;
+      const cls = ["cal-day"];
+      if (col >= 5) cls.push("wk");
+      if (d === today) cls.push("today");
+      else if ((m === 11 && d === 31) || (m === 0 && d === 1)) cls.push("ny");
+      html += `<div class="${cls.join(" ")}">${d}</div>`;
+    }
+    html += `</div>`;
+    calCard.innerHTML = html;
+  }
+
+  let clockTimer = hudVisible ? setInterval(renderClockAndCal, 15000) : null;
+  renderClockAndCal();
+
+  window.setPaused = (v) => {
+    const next = !!v;
+    if (next === paused) return;
+    paused = next;
+    if (paused) {
+      try { vid.pause(); } catch (_err) {}
+      if (clockTimer !== null) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+    } else {
+      safePlay();
+      renderClockAndCal();
+      if (hudVisible && clockTimer === null) {
+        clockTimer = setInterval(renderClockAndCal, 15000);
+      }
+    }
+  };
+
+  window.addEventListener("pagehide", () => {
+    try { vid.pause(); } catch (_err) {}
+    if (clockTimer !== null) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+  });
+})();
+</script>
+</body>
+</html>

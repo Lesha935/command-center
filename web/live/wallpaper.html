@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live Wallpaper</title>
+<style>
+  :root {
+    --hud-bg: rgba(9, 13, 27, 0.66);
+    --hud-bg-cal: rgba(9, 13, 27, 0.72);
+    --hud-border: rgba(145, 228, 255, 0.34);
+    --hud-accent: #38d2ff;
+    --hud-accent-soft: #9ce8ff;
+    --hud-accent-glow: rgba(56, 210, 255, 0.65);
+    --hud-pill-bg: rgba(255, 211, 125, 0.18);
+    --hud-pill-border: rgba(255, 211, 125, 0.46);
+    --hud-pill-text: #ffe2a4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060914;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #f4f8ff;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  html.effect-oled, body.effect-oled { background: #000000; }
+  body.effect-firefly {
+    --hud-bg: rgba(18, 12, 8, 0.68);
+    --hud-bg-cal: rgba(18, 12, 8, 0.74);
+    --hud-border: rgba(255, 196, 110, 0.34);
+    --hud-accent: #ffb84d;
+    --hud-accent-soft: #ffe2a4;
+    --hud-accent-glow: rgba(255, 176, 66, 0.62);
+  }
+  body.effect-aurora {
+    --hud-border: rgba(110, 231, 183, 0.34);
+    --hud-accent: #34d399;
+    --hud-accent-soft: #99f6e4;
+    --hud-accent-glow: rgba(52, 211, 153, 0.62);
+  }
+  body.effect-starfield {
+    --hud-bg: rgba(7, 10, 22, 0.66);
+    --hud-bg-cal: rgba(7, 10, 22, 0.72);
+    --hud-border: rgba(186, 230, 253, 0.32);
+    --hud-accent: #7dd3fc;
+    --hud-accent-soft: #e0f2fe;
+    --hud-accent-glow: rgba(125, 211, 252, 0.58);
+  }
+  body.effect-oled {
+    --hud-bg: rgba(0, 0, 0, 0.76);
+    --hud-bg-cal: rgba(0, 0, 0, 0.80);
+    --hud-border: rgba(56, 210, 255, 0.36);
+    --hud-accent: #22d3ee;
+    --hud-accent-soft: #a5f3fc;
+    --hud-accent-glow: rgba(34, 211, 238, 0.68);
+  }
+
+  #bg {
+    position: fixed; inset: -16px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform: scale(1.03);
+    transition: opacity 0.8s ease;
+    will-change: transform;
+  }
+  #bg.drift {
+    animation: slowDrift 38s ease-in-out infinite alternate;
+  }
+  @keyframes slowDrift {
+    0% { transform: scale(1.03) translate3d(0px, 0px, 0px); }
+    100% { transform: scale(1.06) translate3d(-10px, -6px, 0px); }
+  }
+
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background:
+      radial-gradient(ellipse at 18% 10%, rgba(56, 210, 255, 0.12), transparent 54%),
+      radial-gradient(ellipse at 86% 88%, rgba(167, 139, 250, 0.12), transparent 52%),
+      radial-gradient(circle at 50% 50%, transparent 46%, rgba(4, 7, 18, 0.52) 100%);
+  }
+  body.effect-pure_snow .vignette {
+    background:
+      radial-gradient(circle at 50% 48%, transparent 50%, rgba(4, 8, 20, 0.42) 100%);
+  }
+  body.effect-aurora .vignette {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(16, 185, 129, 0.08), transparent 60%),
+      radial-gradient(circle at 50% 55%, transparent 48%, rgba(2, 6, 16, 0.56) 100%);
+  }
+  body.effect-rain_glass .vignette {
+    background:
+      linear-gradient(180deg, rgba(6, 12, 26, 0.32) 0%, rgba(8, 16, 32, 0.08) 45%, rgba(4, 8, 18, 0.48) 100%),
+      radial-gradient(circle at 50% 50%, transparent 42%, rgba(2, 6, 16, 0.60) 100%);
+  }
+  body.effect-starfield .vignette {
+    background:
+      radial-gradient(circle at 50% 50%, transparent 52%, rgba(0, 2, 8, 0.58) 100%);
+  }
+  body.effect-oled .vignette {
+    display: none;
+  }
+  body.effect-firefly .vignette {
+    background:
+      radial-gradient(ellipse at 50% 108%, rgba(245, 130, 32, 0.18), transparent 46%),
+      radial-gradient(circle at 50% 46%, transparent 45%, rgba(8, 4, 2, 0.56) 100%);
+  }
+
+  canvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .garland {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 76px;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+  }
+  .garland svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .garland-bulb {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bulbTwinkle 3.4s ease-in-out infinite alternate;
+  }
+  @keyframes bulbTwinkle {
+    0%   { opacity: 0.46; transform: scale(0.9); }
+    50%  { opacity: 0.92; transform: scale(1.04); }
+    100% { opacity: 1;    transform: scale(1.1); }
+  }
+  body.paused #bg.drift {
+    animation-play-state: paused !important;
+  }
+  body.paused .garland-bulb {
+    animation-play-state: paused !important;
+  }
+
+  .hud {
+    position: fixed; top: 52px; right: 56px; z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 16px;
+    pointer-events: none;
+    transform-origin: top right;
+    will-change: transform, opacity;
+  }
+  .hud.portrait {
+    top: 64px; left: 50%; right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: top center;
+  }
+  .hud.custom-pos {
+    right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: center center;
+  }
+  .hud.preview-edge {
+    top: 18px; right: 20px;
+  }
+  .hud.portrait.preview-edge {
+    top: 22px; right: auto;
+  }
+
+  .clock-card {
+    padding: 18px 26px;
+    border-radius: 22px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    text-align: right;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+  .hud.portrait .clock-card,
+  .hud.custom-pos .clock-card {
+    text-align: center;
+  }
+  .time {
+    font-size: 58px; font-weight: 300; letter-spacing: -1.6px; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(135deg, #ffffff 28%, var(--hud-accent-soft) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .date-line {
+    margin-top: 7px; font-size: 13px; letter-spacing: 1.25px;
+    text-transform: uppercase; color: rgba(220, 234, 255, 0.84);
+  }
+  .ny-pill {
+    margin-top: 9px; display: inline-block; padding: 3px 11px;
+    border-radius: 99px; font-size: 11px; letter-spacing: 0.35px;
+    font-variant-numeric: tabular-nums;
+    background: var(--hud-pill-bg); border: 1px solid var(--hud-pill-border);
+    color: var(--hud-pill-text);
+  }
+
+  .cal-card {
+    width: 288px; padding: 18px 20px; border-radius: 22px;
+    background: var(--hud-bg-cal);
+    border: 1px solid var(--hud-border);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+  .cal-card.compact {
+    width: auto;
+    padding: 13px 22px;
+    white-space: nowrap;
+  }
+  .compact-badge {
+    display: flex; align-items: center; gap: 18px;
+  }
+  .compact-day {
+    font-size: 48px; font-weight: 600; line-height: 1;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-accent);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .compact-sep {
+    width: 1px; height: 42px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .compact-month {
+    font-size: 18px; font-weight: 600; letter-spacing: 1.4px;
+    text-transform: uppercase; line-height: 1.15;
+    color: #f4f8ff;
+  }
+  .compact-year {
+    font-size: 14px; color: rgba(214, 230, 255, 0.82);
+    margin-top: 2px; font-variant-numeric: tabular-nums;
+    letter-spacing: 0.6px;
+  }
+
+  .cal-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 10px; margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .cal-month { font-size: 16px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+  .cal-year { font-size: 12px; color: var(--hud-accent-soft); font-variant-numeric: tabular-nums; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 11px; font-weight: 600; color: rgba(188, 206, 232, 0.72); padding-bottom: 4px; }
+  .cal-dow.wk { color: rgba(255, 204, 128, 0.85); }
+  .cal-day {
+    font-size: 12.5px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+    color: rgba(235, 243, 255, 0.88);
+  }
+  .cal-day.wk { color: rgba(255, 212, 160, 0.86); }
+  .cal-day.today {
+    background: var(--hud-accent); color: #060e1a; font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+  .cal-day.ny {
+    border: 1px solid rgba(255, 211, 125, 0.85); color: #ffe2a4; font-weight: 600;
+  }
+
+  /* Flat high-contrast OLED polish (zero hazy glow) */
+  body.effect-oled .clock-card,
+  body.effect-oled .cal-card {
+    box-shadow: none;
+  }
+  body.effect-oled .compact-day {
+    text-shadow: none;
+  }
+  body.effect-oled .cal-day.today {
+    box-shadow: none;
+    color: #000000;
+  }
+  body.effect-oled .date-line,
+  body.effect-oled .compact-year {
+    color: rgba(235, 246, 255, 0.92);
+  }
+  body.effect-oled .cal-dow {
+    color: rgba(212, 228, 248, 0.84);
+  }
+  body.effect-oled .cal-day {
+    color: rgba(242, 248, 255, 0.94);
+  }
+
+  /* Minimal flat borderless HUD style (style=minimal) */
+  .hud.style-minimal .clock-card,
+  .hud.style-minimal .cal-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 8px 10px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  }
+  .hud.style-minimal .time {
+    background: none;
+    -webkit-text-fill-color: #f8fbff;
+    color: #f8fbff;
+  }
+  .hud.style-minimal .cal-head {
+    border-bottom-color: rgba(255, 255, 255, 0.22);
+  }
+  .hud.style-minimal .ny-pill {
+    background: rgba(6, 10, 22, 0.48);
+  }
+  body.effect-oled .hud.style-minimal .clock-card,
+  body.effect-oled .hud.style-minimal .cal-card {
+    text-shadow: none;
+  }
+  body.effect-oled .hud.style-minimal .ny-pill {
+    background: rgba(0, 0, 0, 0.72);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div class="vignette"></div>
+  <canvas id="fx"></canvas>
+  <div id="garland" class="garland hidden"></div>
+  <div id="hud" class="hud">
+    <div id="clockCard" class="clock-card">
+      <div id="timeText" class="time">00:00</div>
+      <div id="dateText" class="date-line"></div>
+      <div id="nyPill" class="ny-pill"></div>
+    </div>
+    <div id="calCard" class="cal-card"></div>
+  </div>
+
+<script>
+(() => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+  const params = new URLSearchParams(location.search);
+  const bgUrl = params.get("bg") || "";
+  const rawEffect = (params.get("effect") || "snow_neon").trim();
+  const VALID_EFFECTS = new Set([
+    "snow_neon",
+    "aurora",
+    "rain_glass",
+    "starfield_warp",
+    "oled_waves_live",
+    "firefly_embers",
+    "pure_snow",
+    "festive_bokeh"
+  ]);
+  const effect = VALID_EFFECTS.has(rawEffect) ? rawEffect : "snow_neon";
+  const parseNum = (key, fallback) => {
+    const raw = params.get(key);
+    if (raw === null || raw.trim() === "") return fallback;
+    const n = parseFloat(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  let targetFps = clamp(Math.round(parseNum("fps", 24)), 15, 60);
+  let snowIntensity = clamp(parseNum("snow", 1.0), 0, 1.5);
+  const intensity = clamp(parseNum("intensity", 0.8), 0.2, 1.5);
+  let showClock = params.get("clock") !== "0";
+  let showCal = params.get("cal") !== "0";
+  const isPortrait = params.get("portrait") === "1";
+  const isCompact = params.get("compact") === "1";
+  const isPreview = params.get("preview") === "1";
+  const hudStyle = (params.get("style") || "glass").trim().toLowerCase() === "minimal" ? "minimal" : "glass";
+  const hudOpacity = clamp(parseNum("opacity", 1), 0.2, 1.0);
+  const hudScale = clamp(parseNum("scale", 1), 0.65, 1.6);
+
+  const cxRaw = params.get("cx");
+  const cyRaw = params.get("cy");
+  const hasCustomPos = cxRaw !== null && cyRaw !== null && Number.isFinite(parseFloat(cxRaw)) && Number.isFinite(parseFloat(cyRaw));
+  const cxVal = hasCustomPos ? clamp(parseFloat(cxRaw), 0.04, 0.96) : 0;
+  const cyVal = hasCustomPos ? clamp(parseFloat(cyRaw), 0.04, 0.96) : 0;
+
+  // Apply effect theme class
+  if (effect === "oled_waves_live") {
+    document.documentElement.classList.add("effect-oled");
+    document.body.classList.add("effect-oled");
+  }
+  else if (effect === "firefly_embers") document.body.classList.add("effect-firefly");
+  else if (effect === "aurora") document.body.classList.add("effect-aurora");
+  else if (effect === "starfield_warp") document.body.classList.add("effect-starfield");
+  else if (effect === "rain_glass") document.body.classList.add("effect-rain_glass");
+  else if (effect === "pure_snow") document.body.classList.add("effect-pure_snow");
+
+  // Background setup
+  const bgEl = document.getElementById("bg");
+  const safeBgUrl = bgUrl && !/^\s*(?:javascript|vbscript):/i.test(bgUrl) ? bgUrl.replace(/[\r\n]/g, "") : "";
+  if (safeBgUrl) {
+    const safeUrl = safeBgUrl.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    bgEl.style.backgroundImage = `url("${safeUrl}")`;
+    bgEl.classList.add("drift");
+  } else {
+    const fallbackBg = {
+      oled_waves_live: "#000000",
+      starfield_warp: "radial-gradient(ellipse at 50% 42%, #0d152b 0%, #050812 52%, #010207 100%)",
+      firefly_embers: "radial-gradient(ellipse at 50% 96%, #2b1408 0%, #110b08 46%, #050406 100%)",
+      aurora: "linear-gradient(180deg, #030916 0%, #071926 52%, #050c17 100%)",
+      rain_glass: "radial-gradient(ellipse at 25% 20%, #14263f 0%, #091220 55%, #040812 100%)",
+      pure_snow: "radial-gradient(ellipse at 50% 15%, #16233d 0%, #091020 60%, #040710 100%)",
+      snow_neon: "radial-gradient(circle at 24% 18%, #172753 0%, #060914 72%)",
+      festive_bokeh: "radial-gradient(circle at 24% 18%, #1d2248 0%, #060914 72%)"
+    };
+    bgEl.style.background = fallbackBg[effect] || fallbackBg.snow_neon;
+    bgEl.style.inset = "0";
+    bgEl.style.transform = "none";
+  }
+
+  // HUD setup & positioning
+  const hud = document.getElementById("hud");
+  const clockCard = document.getElementById("clockCard");
+  const calCard = document.getElementById("calCard");
+
+  if (isPortrait) hud.classList.add("portrait");
+  if (hudStyle === "minimal") hud.classList.add("style-minimal");
+  if (isPreview && !hasCustomPos) hud.classList.add("preview-edge");
+  if (hasCustomPos) {
+    hud.classList.add("custom-pos");
+    hud.style.left = `${cxVal * 100}%`;
+    hud.style.top = `${cyVal * 100}%`;
+  }
+  let hudVisible = showClock || showCal;
+  if (!showClock) clockCard.classList.add("hidden");
+  if (!showCal) calCard.classList.add("hidden");
+  if (!hudVisible) hud.classList.add("hidden");
+  hud.style.opacity = String(hudOpacity);
+
+  function updateHudTransform() {
+    let effScale = hudScale;
+    if (isPreview) {
+      const vw = Math.max(180, window.innerWidth);
+      const vh = Math.max(120, window.innerHeight);
+      const refW = isPortrait ? 520 : 760;
+      const refH = isPortrait ? 860 : 480;
+      const fit = clamp(Math.min(vw / refW, vh / refH), 0.42, 0.72);
+      effScale = clamp(hudScale * fit, 0.34, 1.15);
+    }
+    if (hasCustomPos) {
+      hud.style.transform = `translate(-50%, -50%) scale(${effScale.toFixed(4)})`;
+    } else if (isPortrait) {
+      hud.style.transform = `translateX(-50%) scale(${effScale.toFixed(4)})`;
+    } else {
+      hud.style.transform = `scale(${effScale.toFixed(4)})`;
+    }
+  }
+
+  // Delicate SVG catenary garland (snow_neon / festive_bokeh only)
+  const garlandEl = document.getElementById("garland");
+  const showGarland = effect === "snow_neon" || effect === "festive_bokeh";
+  function buildGarland() {
+    if (!showGarland) {
+      garlandEl.classList.add("hidden");
+      return;
+    }
+    garlandEl.classList.remove("hidden");
+    const w = Math.max(320, window.innerWidth);
+    const h = isPreview ? 48 : 74;
+    garlandEl.style.height = `${h}px`;
+
+    const swags = isPortrait ? 2 : (w >= 1800 ? 5 : 4);
+    const sag = isPreview ? 18 : 28;
+    const baseY = isPreview ? 5 : 7;
+    const segW = w / swags;
+    const ns = "http://www.w3.org/2000/svg";
+
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    const defs = document.createElementNS(ns, "defs");
+    const colors = [
+      { id: "gGold", core: "#fff7da", mid: "#ffd37d", glow: "rgba(255,205,102,0.85)" },
+      { id: "gCyan", core: "#e8fbff", mid: "#38d2ff", glow: "rgba(56,210,255,0.85)" },
+      { id: "gViol", core: "#f5eaff", mid: "#c084fc", glow: "rgba(192,132,252,0.85)" }
+    ];
+    for (const c of colors) {
+      const rg = document.createElementNS(ns, "radialGradient");
+      rg.setAttribute("id", c.id);
+      rg.innerHTML =
+        `<stop offset="0%" stop-color="${c.core}" stop-opacity="1"/>` +
+        `<stop offset="26%" stop-color="${c.mid}" stop-opacity="0.72"/>` +
+        `<stop offset="100%" stop-color="${c.mid}" stop-opacity="0"/>`;
+      defs.appendChild(rg);
+    }
+    svg.appendChild(defs);
+
+    let wirePath = `M 0 ${baseY}`;
+    for (let i = 0; i < swags; i++) {
+      const x0 = i * segW;
+      const xc = x0 + segW * 0.5;
+      const x1 = x0 + segW;
+      wirePath += ` Q ${xc.toFixed(1)} ${(baseY + sag * 2).toFixed(1)} ${x1.toFixed(1)} ${baseY}`;
+    }
+    const wire = document.createElementNS(ns, "path");
+    wire.setAttribute("d", wirePath);
+    wire.setAttribute("fill", "none");
+    wire.setAttribute("stroke", "rgba(205, 224, 245, 0.24)");
+    wire.setAttribute("stroke-width", isPreview ? "1" : "1.35");
+    svg.appendChild(wire);
+
+    const bulbsPerSwag = isPortrait ? 6 : (w >= 2000 ? 7 : 6);
+    let idx = 0;
+    for (let i = 0; i < swags; i++) {
+      const x0 = i * segW;
+      const xc = x0 + segW * 0.5;
+      const x1 = x0 + segW;
+      const yc = baseY + sag * 2;
+      for (let j = 1; j <= bulbsPerSwag; j++) {
+        const u = j / (bulbsPerSwag + 1);
+        const inv = 1 - u;
+        const bx = inv * inv * x0 + 2 * inv * u * xc + u * u * x1;
+        const by = inv * inv * baseY + 2 * inv * u * yc + u * u * baseY;
+        const c = colors[idx % colors.length];
+        const delay = ((idx * 0.43) % 3.2).toFixed(2);
+        const dur = (2.7 + (idx % 4) * 0.45).toFixed(2);
+        const rHalo = isPreview ? 9 : 16;
+        const rCore = isPreview ? 2.1 : 3.2;
+
+        const sock = document.createElementNS(ns, "rect");
+        sock.setAttribute("x", (bx - 1.4).toFixed(1));
+        sock.setAttribute("y", (by - 0.5).toFixed(1));
+        sock.setAttribute("width", "2.8");
+        sock.setAttribute("height", isPreview ? "3" : "4");
+        sock.setAttribute("rx", "1");
+        sock.setAttribute("fill", "rgba(180,200,225,0.45)");
+        svg.appendChild(sock);
+
+        const g = document.createElementNS(ns, "g");
+        g.setAttribute("class", "garland-bulb");
+        g.style.animationDelay = `${delay}s`;
+        g.style.animationDuration = `${dur}s`;
+
+        const halo = document.createElementNS(ns, "circle");
+        halo.setAttribute("cx", bx.toFixed(1));
+        halo.setAttribute("cy", (by + (isPreview ? 4.5 : 6.5)).toFixed(1));
+        halo.setAttribute("r", String(rHalo));
+        halo.setAttribute("fill", `url(#${c.id})`);
+        g.appendChild(halo);
+
+        const bulb = document.createElementNS(ns, "circle");
+        bulb.setAttribute("cx", bx.toFixed(1));
+        bulb.setAttribute("cy", (by + (isPreview ? 4.5 : 6.5)).toFixed(1));
+        bulb.setAttribute("r", String(rCore));
+        bulb.setAttribute("fill", c.core);
+        g.appendChild(bulb);
+
+        svg.appendChild(g);
+        idx++;
+      }
+    }
+
+    garlandEl.innerHTML = "";
+    garlandEl.appendChild(svg);
+  }
+
+  // Clock + minimalist calendar
+  const monthsRu = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  const monthsGen = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const daysRu = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  const dows = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  const timeTextEl = document.getElementById("timeText");
+  const dateTextEl = document.getElementById("dateText");
+  const nyPillEl = document.getElementById("nyPill");
+
+  let lastMinuteKey = "";
+  let lastCalKey = "";
+  function renderClockAndCal() {
+    if (!hudVisible) return;
+    const now = new Date();
+    if (showClock) {
+      const minKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+      if (minKey !== lastMinuteKey) {
+        lastMinuteKey = minKey;
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        timeTextEl.textContent = `${hh}:${mm}`;
+        dateTextEl.textContent = `${daysRu[now.getDay()]}, ${now.getDate()} ${monthsGen[now.getMonth()]}`;
+
+        if (now.getMonth() === 11) {
+          const nextYear = now.getFullYear() + 1;
+          const target = new Date(nextYear, 0, 1, 0, 0, 0);
+          const diff = Math.max(0, target - now);
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          nyPillEl.textContent = d > 0
+            ? `До ${nextYear} года: ${d} дн. ${h} ч.`
+            : h > 0
+              ? `До Нового года: ${h} ч. ${mins} мин.`
+              : `До Нового года: ${Math.max(1, mins)} мин.`;
+          nyPillEl.classList.remove("hidden");
+        } else if (now.getMonth() === 0 && now.getDate() <= 7) {
+          nyPillEl.textContent = `С Новым ${now.getFullYear()} годом!`;
+          nyPillEl.classList.remove("hidden");
+        } else {
+          nyPillEl.classList.add("hidden");
+        }
+      }
+    }
+
+    if (!showCal) return;
+    const calKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${isCompact ? 1 : 0}`;
+    if (calKey === lastCalKey) return;
+    lastCalKey = calKey;
+
+    const y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+    if (isCompact) {
+      calCard.classList.add("compact");
+      calCard.innerHTML =
+        `<div class="compact-badge">` +
+          `<div class="compact-day">${today}</div>` +
+          `<div class="compact-sep"></div>` +
+          `<div>` +
+            `<div class="compact-month">${monthsRu[m]}</div>` +
+            `<div class="compact-year">${y}</div>` +
+          `</div>` +
+        `</div>`;
+      return;
+    }
+
+    calCard.classList.remove("compact");
+    const first = new Date(y, m, 1);
+    const startOffset = (first.getDay() + 6) % 7;
+    const total = new Date(y, m + 1, 0).getDate();
+
+    let html = `<div class="cal-head"><span class="cal-month">${monthsRu[m]}</span><span class="cal-year">${y}</span></div><div class="cal-grid">`;
+    dows.forEach((d, idx) => html += `<div class="cal-dow ${idx >= 5 ? "wk" : ""}">${d}</div>`);
+    for (let i = 0; i < startOffset; i++) html += `<div></div>`;
+    for (let d = 1; d <= total; d++) {
+      const col = (startOffset + d - 1) % 7;
+      const cls = ["cal-day"];
+      if (col >= 5) cls.push("wk");
+      if (d === today) cls.push("today");
+      else if ((m === 11 && d === 31) || (m === 0 && d === 1)) cls.push("ny");
+      html += `<div class="${cls.join(" ")}">${d}</div>`;
+    }
+    html += `</div>`;
+    calCard.innerHTML = html;
+  }
+
+  let clockTimer = hudVisible ? setInterval(renderClockAndCal, 15000) : null;
+  renderClockAndCal();
+
+  // Offscreen radial glow sprite cache (ultra-fast 144Hz glows without shadowBlur)
+  const spriteCache = new Map();
+  function getGlowSprite(rgb, coreAlpha = 1, midStop = 0.28, size = 64) {
+    const key = `${rgb}|${coreAlpha}|${midStop}|${size}`;
+    let s = spriteCache.get(key);
+    if (s) return s;
+    s = document.createElement("canvas");
+    s.width = s.height = size;
+    const gctx = s.getContext("2d");
+    const c = size * 0.5;
+    const grad = gctx.createRadialGradient(c, c, 0, c, c, c);
+    grad.addColorStop(0, `rgba(${rgb}, ${coreAlpha})`);
+    grad.addColorStop(midStop, `rgba(${rgb}, ${(coreAlpha * 0.48).toFixed(3)})`);
+    grad.addColorStop(0.68, `rgba(${rgb}, ${(coreAlpha * 0.12).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, size, size);
+    spriteCache.set(key, s);
+    return s;
+  }
+
+  function getSnowCrystalSprite(size = 48) {
+    const key = `crystal|${size}`;
+    let s = spriteCache.get(key);
+    if (s) return s;
+    s = document.createElement("canvas");
+    s.width = s.height = size;
+    const gctx = s.getContext("2d");
+    const c = size * 0.5;
+    const arm = size * 0.38;
+    gctx.translate(c, c);
+    gctx.strokeStyle = "rgba(244, 250, 255, 0.96)";
+    gctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      gctx.save();
+      gctx.rotate((i * Math.PI) / 3);
+      gctx.lineWidth = 1.6;
+      gctx.beginPath();
+      gctx.moveTo(0, 0);
+      gctx.lineTo(0, -arm);
+      gctx.stroke();
+
+      gctx.lineWidth = 1.15;
+      const b1 = -arm * 0.52;
+      const b2 = -arm * 0.78;
+      gctx.beginPath();
+      gctx.moveTo(0, b1);
+      gctx.lineTo(-arm * 0.24, b1 - arm * 0.18);
+      gctx.moveTo(0, b1);
+      gctx.lineTo(arm * 0.24, b1 - arm * 0.18);
+      gctx.moveTo(0, b2);
+      gctx.lineTo(-arm * 0.15, b2 - arm * 0.12);
+      gctx.moveTo(0, b2);
+      gctx.lineTo(arm * 0.15, b2 - arm * 0.12);
+      gctx.stroke();
+      gctx.restore();
+    }
+    const core = gctx.createRadialGradient(0, 0, 0, 0, 0, arm * 0.35);
+    core.addColorStop(0, "rgba(255,255,255,0.95)");
+    core.addColorStop(1, "rgba(255,255,255,0)");
+    gctx.fillStyle = core;
+    gctx.beginPath();
+    gctx.arc(0, 0, arm * 0.35, 0, Math.PI * 2);
+    gctx.fill();
+    spriteCache.set(key, s);
+    return s;
+  }
+
+  // Canvas engine with exact devicePixelRatio scaling
+  const canvas = document.getElementById("fx");
+  const ctx = canvas.getContext("2d", { alpha: true });
+  let W = 0, H = 0, DPR = 1;
+  let paused = false;
+  let rafId = null;
+  let lastTs = 0;
+  let elapsed = 0;
+
+  // Particle pools initialized per preset
+  let flakes = [];
+  let sparks = [];
+  let rainStreaks = [];
+  let glassDrops = [];
+  let glassMist = [];
+  let bokehOrbs = [];
+  let stars = [];
+  let orbitalDust = [];
+  let meteors = [];
+  let meteorCooldown = 2.4;
+  let embers = [];
+  let fireflies = [];
+  let waveNodes = [];
+
+  function initParticles() {
+    const areaFactor = clamp((W * H) / (1920 * 1080), 0.32, 1.85);
+    const scaleCount = (basePortrait, baseLand) =>
+      Math.max(6, Math.round((isPortrait ? basePortrait : baseLand) * intensity * Math.sqrt(areaFactor)));
+
+    flakes = [];
+    sparks = [];
+    rainStreaks = [];
+    glassDrops = [];
+    glassMist = [];
+    bokehOrbs = [];
+    stars = [];
+    orbitalDust = [];
+    meteors = [];
+    embers = [];
+    fireflies = [];
+    waveNodes = [];
+
+    if (effect === "snow_neon" || effect === "pure_snow" || effect === "aurora" || effect === "festive_bokeh") {
+      const snowBase = effect === "pure_snow" ? [95, 165] : effect === "aurora" ? [52, 88] : [80, 138];
+      const count = scaleCount(snowBase[0], snowBase[1]);
+      for (let i = 0; i < count; i++) {
+        const layerRoll = Math.random();
+        const layer = layerRoll < 0.45 ? 0 : layerRoll < 0.86 ? 1 : 2;
+        const isCrystal = layer === 2 && (effect === "pure_snow" || effect === "snow_neon") && Math.random() < 0.55;
+        flakes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          layer,
+          isCrystal,
+          r: layer === 0 ? rand(0.9, 1.55) : layer === 1 ? rand(1.6, 2.8) : rand(3.2, 5.4),
+          vy: layer === 0 ? rand(18, 36) : layer === 1 ? rand(38, 72) : rand(68, 118),
+          vx: rand(-10, 10),
+          windSens: rand(0.76, 1.24),
+          driftPhase: rand(0, Math.PI * 2),
+          driftFreq: rand(0.6, 1.45),
+          driftAmp: layer === 0 ? rand(6, 14) : layer === 1 ? rand(14, 28) : rand(20, 42),
+          flutterAmp: layer === 0 ? rand(3.5, 6.5) : layer === 1 ? rand(7, 12.5) : rand(10, 16.5),
+          rot: rand(0, Math.PI * 2),
+          rotSpeed: rand(-0.65, 0.65),
+          alpha: layer === 0 ? rand(0.24, 0.48) : layer === 1 ? rand(0.45, 0.78) : rand(0.62, 0.94)
+        });
+      }
+    }
+
+    if (effect === "snow_neon" || effect === "festive_bokeh") {
+      const sparkPalette = ["56,210,255", "255,211,125", "167,139,250", "110,231,183"];
+      const sparkCount = scaleCount(effect === "festive_bokeh" ? 36 : 22, effect === "festive_bokeh" ? 54 : 34);
+      for (let i = 0; i < sparkCount; i++) {
+        sparks.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: effect === "festive_bokeh" ? rand(14, 38) : rand(8, 22),
+          vy: -rand(8, 22),
+          vx: rand(-6, 6),
+          phase: rand(0, Math.PI * 2),
+          freq: rand(0.9, 2.1),
+          baseAlpha: effect === "festive_bokeh" ? rand(0.22, 0.46) : rand(0.16, 0.34),
+          rgb: sparkPalette[i % sparkPalette.length]
+        });
+      }
+    }
+
+    if (effect === "aurora") {
+      const starCount = scaleCount(65, 110);
+      for (let i = 0; i < starCount; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.68,
+          r: rand(0.55, 1.35),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(0.8, 2.4),
+          baseAlpha: rand(0.22, 0.72),
+          rgb: i % 5 === 0 ? "186,230,253" : "248,251,255",
+          hero: false
+        });
+      }
+    }
+
+    if (effect === "rain_glass") {
+      const bokehColors = ["56,189,248", "125,211,252", "167,139,250", "253,210,130", "148,197,255"];
+      const bokehCount = scaleCount(12, 22);
+      for (let i = 0; i < bokehCount; i++) {
+        bokehOrbs.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: rand(42, 118),
+          vx: rand(-5, 5),
+          vy: rand(-3, 3),
+          phase: rand(0, Math.PI * 2),
+          freq: rand(0.35, 0.9),
+          alpha: rand(0.06, 0.16),
+          rgb: bokehColors[i % bokehColors.length]
+        });
+      }
+
+      const rainCount = scaleCount(95, 175);
+      for (let i = 0; i < rainCount; i++) {
+        const layer = Math.random() < 0.5 ? 0 : Math.random() < 0.8 ? 1 : 2;
+        rainStreaks.push({
+          x: Math.random() * (W + 220) - 110,
+          y: Math.random() * H,
+          len: layer === 0 ? rand(18, 34) : layer === 1 ? rand(36, 62) : rand(64, 108),
+          speed: layer === 0 ? rand(460, 640) : layer === 1 ? rand(720, 960) : rand(1040, 1380),
+          width: layer === 0 ? 0.8 : layer === 1 ? 1.15 : 1.55,
+          alpha: layer === 0 ? rand(0.11, 0.22) : layer === 1 ? rand(0.20, 0.34) : rand(0.28, 0.46)
+        });
+      }
+
+      const dropCount = scaleCount(18, 32);
+      for (let i = 0; i < dropCount; i++) {
+        glassDrops.push(makeGlassDrop(Math.random() * H));
+      }
+
+      const mistCount = scaleCount(45, 85);
+      for (let i = 0; i < mistCount; i++) {
+        glassMist.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: rand(0.9, 2.5),
+          alpha: rand(0.14, 0.34),
+          phase: rand(0, Math.PI * 2)
+        });
+      }
+    }
+
+    if (effect === "starfield_warp") {
+      const starColors = ["255,255,255", "204,234,255", "254,240,196", "224,214,255", "186,230,253"];
+      const starCount = scaleCount(155, 290);
+      for (let i = 0; i < starCount; i++) {
+        const hero = i < Math.max(5, Math.round(14 * intensity));
+        const r = hero ? rand(1.45, 2.3) : (Math.random() < 0.72 ? rand(0.45, 1.05) : rand(1.05, 1.55));
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r,
+          vx: rand(-2.2, 2.2) * (r * 0.4),
+          vy: rand(-1.4, 1.4) * (r * 0.4),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(0.7, 2.8),
+          baseAlpha: hero ? rand(0.78, 0.98) : rand(0.28, 0.82),
+          rgb: starColors[i % starColors.length],
+          hero
+        });
+      }
+
+      const dustCount = scaleCount(48, 86);
+      for (let i = 0; i < dustCount; i++) {
+        orbitalDust.push({
+          angle: rand(0, Math.PI * 2),
+          radiusNorm: rand(0.28, 0.56),
+          speed: rand(0.022, 0.068) * (Math.random() < 0.2 ? 0.5 : 1),
+          size: rand(0.9, 2.6),
+          alpha: rand(0.14, 0.42),
+          wobble: rand(-0.04, 0.04),
+          rgb: i % 3 === 0 ? "125,211,252" : i % 3 === 1 ? "253,224,160" : "196,181,253"
+        });
+      }
+      meteorCooldown = rand(1.2, 3.4);
+    }
+
+    if (effect === "oled_waves_live") {
+      waveNodes = [
+        { ribbonIdx: 0, xNorm: 0.14, speed: 0.065, rgb: "34,211,238" },
+        { ribbonIdx: 2, xNorm: 0.58, speed: 0.052, rgb: "129,140,248" },
+        { ribbonIdx: 4, xNorm: 0.82, speed: 0.074, rgb: "45,212,191" },
+        { ribbonIdx: 1, xNorm: 0.36, speed: 0.046, rgb: "192,132,252" }
+      ];
+    }
+
+    if (effect === "firefly_embers") {
+      const emberPalette = ["255,243,196", "255,209,102", "251,146,60", "249,115,22", "245,158,11"];
+      const emberCount = scaleCount(68, 125);
+      for (let i = 0; i < emberCount; i++) {
+        const layerRoll = Math.random();
+        const layer = layerRoll < 0.22 ? 0 : layerRoll < 0.78 ? 1 : 2;
+        embers.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          layer,
+          r: layer === 0 ? rand(10, 26) : layer === 1 ? rand(1.3, 3.0) : rand(0.9, 1.8),
+          vy: layer === 0 ? rand(14, 28) : layer === 1 ? rand(26, 60) : rand(68, 130),
+          swayPhase: rand(0, Math.PI * 2),
+          swayFreq: rand(0.8, 2.2),
+          swayAmp: layer === 0 ? rand(10, 22) : rand(16, 44),
+          flickerPhase: rand(0, Math.PI * 2),
+          flickerSpeed: rand(2.5, 7.5),
+          baseAlpha: layer === 0 ? rand(0.14, 0.28) : layer === 1 ? rand(0.55, 0.94) : rand(0.75, 1.0),
+          rgb: emberPalette[i % emberPalette.length]
+        });
+      }
+
+      const flyCount = scaleCount(10, 20);
+      for (let i = 0; i < flyCount; i++) {
+        fireflies.push({
+          x: Math.random() * W,
+          y: rand(H * 0.2, H * 0.96),
+          vx: rand(-18, 18),
+          vy: rand(-12, 12),
+          phase: rand(0, Math.PI * 2),
+          pulseFreq: rand(0.45, 1.1),
+          r: rand(9, 17),
+          rgb: i % 3 === 0 ? "255,232,128" : "251,191,72"
+        });
+      }
+    }
+  }
+
+  function makeGlassDrop(startY = -rand(10, 90)) {
+    const r = rand(2.3, 5.4);
+    return {
+      x: Math.random() * W,
+      y: startY,
+      r,
+      speedBase: rand(26, 78) * (r / 4),
+      speedCurr: rand(12, 48),
+      stallTimer: rand(0, 2.5),
+      wigglePhase: rand(0, Math.PI * 2),
+      alpha: rand(0.42, 0.78),
+      trail: []
+    };
+  }
+
+  function resize() {
+    DPR = clamp(window.devicePixelRatio || 1, 1, 1.5);
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    updateHudTransform();
+    buildGarland();
+    initParticles();
+    if (paused) renderFrame(0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Individual renderers
+  const crystalSprite = getSnowCrystalSprite(48);
+  const snowSoftSprite = getGlowSprite("238,247,255", 0.95, 0.34, 32);
+
+  function drawAuroraCurtains(time, strong) {
+    const curtains = strong
+      ? [
+          { yFrac: 0.24, height: H * 0.34, amp1: 42, amp2: 24, f1: 0.0021, f2: 0.0044, s1: 0.42, s2: -0.31, rgbTop: "139,92,246", rgbMid: "45,212,191", rgbBot: "52,211,153", alpha: 0.28 },
+          { yFrac: 0.32, height: H * 0.36, amp1: 52, amp2: 28, f1: 0.0018, f2: 0.0036, s1: -0.36, s2: 0.28, rgbTop: "167,139,250", rgbMid: "34,211,238", rgbBot: "16,185,129", alpha: 0.26 },
+          { yFrac: 0.19, height: H * 0.28, amp1: 30, amp2: 18, f1: 0.0029, f2: 0.0052, s1: 0.25, s2: 0.45, rgbTop: "192,132,252", rgbMid: "56,189,248", rgbBot: "110,231,183", alpha: 0.22 }
+        ]
+      : [
+          { yFrac: 0.20, height: H * 0.24, amp1: 36, amp2: 20, f1: 0.0024, f2: 0.0041, s1: 0.34, s2: -0.22, rgbTop: "167,139,250", rgbMid: "56,210,255", rgbBot: "52,211,153", alpha: 0.12 },
+          { yFrac: 0.26, height: H * 0.22, amp1: 28, amp2: 16, f1: 0.0019, f2: 0.0038, s1: -0.26, s2: 0.30, rgbTop: "192,132,252", rgbMid: "34,211,238", rgbBot: "110,231,183", alpha: 0.09 }
+        ];
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const steps = clamp(Math.round(W / 18), 32, 110);
+
+    for (const c of curtains) {
+      const baseY = H * c.yFrac;
+      const effAlpha = c.alpha * clamp(0.65 + intensity * 0.4, 0.5, 1.25);
+
+      for (let i = 0; i < steps; i++) {
+        const x0 = Math.floor((i * W) / steps);
+        const x1 = Math.floor(((i + 1) * W) / steps);
+        const colW = x1 - x0;
+        if (colW <= 0) continue;
+        const x = (x0 + x1) * 0.5;
+        const u = x / W;
+        const edgeFade = Math.sin(u * Math.PI);
+        const wave = Math.sin(x * c.f1 + time * c.s1) * c.amp1 + Math.cos(x * c.f2 + time * c.s2) * c.amp2;
+        const shimmer = 0.5 + 0.5 * Math.sin(u * 26 + time * 1.45 + c.yFrac * 10);
+        const pillarAlpha = effAlpha * edgeFade * (0.45 + 0.55 * shimmer);
+        if (pillarAlpha < 0.008) continue;
+
+        const yBot = baseY + wave + c.height * 0.55;
+        const yTop = yBot - c.height * (0.72 + 0.38 * shimmer);
+
+        const g = ctx.createLinearGradient(x, yTop, x, yBot);
+        g.addColorStop(0, `rgba(${c.rgbTop}, 0)`);
+        g.addColorStop(0.28, `rgba(${c.rgbTop}, ${(pillarAlpha * 0.36).toFixed(3)})`);
+        g.addColorStop(0.62, `rgba(${c.rgbMid}, ${(pillarAlpha * 0.68).toFixed(3)})`);
+        g.addColorStop(0.88, `rgba(${c.rgbBot}, ${(pillarAlpha * 0.96).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${c.rgbBot}, 0)`);
+
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, yTop, colW, yBot - yTop);
+      }
+
+      // Crisp lower ionization edge line
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = u * W;
+        const wave = Math.sin(x * c.f1 + time * c.s1) * c.amp1 + Math.cos(x * c.f2 + time * c.s2) * c.amp2;
+        const y = baseY + wave + c.height * 0.48;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      const lineGrad = ctx.createLinearGradient(0, 0, W, 0);
+      lineGrad.addColorStop(0, `rgba(${c.rgbBot}, 0)`);
+      lineGrad.addColorStop(0.25, `rgba(${c.rgbBot}, ${(effAlpha * 0.85).toFixed(3)})`);
+      lineGrad.addColorStop(0.5, `rgba(${c.rgbMid}, ${(effAlpha * 0.95).toFixed(3)})`);
+      lineGrad.addColorStop(0.75, `rgba(${c.rgbBot}, ${(effAlpha * 0.85).toFixed(3)})`);
+      lineGrad.addColorStop(1, `rgba(${c.rgbBot}, 0)`);
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = strong ? 1.8 : 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function computeCozyWind(time, windAmp = 1) {
+    // Soft breathing wind wave: lingers in quiet calm drifting, then swells into gentle occasional gusts
+    const waveA = Math.max(0, 0.5 + 0.5 * Math.sin(time * 0.23 - 0.8));   // ~27s cycle
+    const waveB = Math.max(0, 0.5 + 0.5 * Math.sin(time * 0.097 + 1.1));  // ~65s envelope
+    const gustEnv = Math.pow(waveA, 2.6) * (0.45 + 0.55 * waveB);
+    const breezeDir = Math.sin(time * 0.066 + 0.45) * 0.85 + Math.cos(time * 0.141) * 0.15;
+    const smoothDir = Math.tanh(breezeDir * 2.1);
+    const calmDrift = (Math.sin(time * 0.19) * 5.5 + Math.sin(time * 0.43 + 1.7) * 3.0) * windAmp;
+    const gustSurge = smoothDir * gustEnv * 58 * windAmp;
+    return { totalWind: calmDrift + gustSurge, gustEnv, smoothDir };
+  }
+
+  function drawSnowflakes(dt, time, windAmp = 1, cozyGusts = false) {
+    const snowScale = clamp(snowIntensity, 0, 1.5);
+    const drawN = snowScale <= 0 ? 0 : Math.min(flakes.length, Math.round(flakes.length * snowScale));
+    if (drawN <= 0) return;
+    const wind = cozyGusts
+      ? computeCozyWind(time, windAmp)
+      : { totalWind: Math.sin(time * 0.31) * 14 * windAmp + Math.sin(time * 0.13) * 8 * windAmp, gustEnv: 0, smoothDir: 0 };
+
+    for (let i = 0; i < drawN; i++) {
+      const f = flakes[i];
+      const sway = Math.sin(time * f.driftFreq + f.driftPhase) * f.driftAmp;
+      if (cozyGusts) {
+        const layerWind = 0.28 + f.layer * 0.38;
+        const vyScale = 0.86 + wind.gustEnv * (0.28 + f.layer * 0.14);
+        const flutter = Math.sin(time * f.driftFreq * 1.25 + f.driftPhase * 1.7) * f.flutterAmp;
+        const vyNow = Math.max(6, f.vy * vyScale + flutter);
+        f.y += vyNow * dt;
+        f.x += (f.vx + sway * 0.68 + wind.totalWind * layerWind * f.windSens) * dt;
+        f.rot += (f.rotSpeed * (1 + wind.gustEnv * 0.75) + wind.smoothDir * wind.gustEnv * (0.25 + f.layer * 0.35)) * dt;
+      } else {
+        f.y += f.vy * dt;
+        f.x += (f.vx + sway * 0.65 + wind.totalWind * (0.28 + f.layer * 0.32)) * dt;
+        f.rot += f.rotSpeed * dt;
+      }
+
+      if (f.y > H + 16) {
+        f.y = -16;
+        f.x = Math.random() * W;
+      }
+      if (f.x > W + 16) f.x = -16;
+      else if (f.x < -16) f.x = W + 16;
+
+      ctx.globalAlpha = f.isCrystal && cozyGusts
+        ? f.alpha * (0.88 + 0.12 * Math.sin(time * 1.35 + f.driftPhase))
+        : f.alpha;
+      if (f.isCrystal) {
+        const s = f.r * 3.1;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.drawImage(crystalSprite, -s * 0.5, -s * 0.5, s, s);
+        ctx.restore();
+      } else if (f.layer === 0) {
+        ctx.fillStyle = "#f0f7ff";
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const s = f.r * 3.4;
+        ctx.drawImage(snowSoftSprite, f.x - s * 0.5, f.y - s * 0.5, s, s);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBokehSparks(dt, time, windX = 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const s of sparks) {
+      s.y += s.vy * dt;
+      s.x += (s.vx + Math.sin(time * 0.9 + s.phase) * 9 + windX * 0.08) * dt;
+      if (s.y < -s.r * 2) {
+        s.y = H + s.r * 2;
+        s.x = Math.random() * W;
+      }
+      if (s.x < -s.r * 2) s.x = W + s.r * 2;
+      else if (s.x > W + s.r * 2) s.x = -s.r * 2;
+
+      const pulse = 0.55 + 0.45 * Math.sin(time * s.freq + s.phase);
+      const sprite = getGlowSprite(s.rgb, 0.9, 0.24, 64);
+      const d = s.r * 2;
+      ctx.globalAlpha = s.baseAlpha * pulse;
+      ctx.drawImage(sprite, s.x - s.r, s.y - s.r, d, d);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStars(dt, time, drift = false) {
+    for (const s of stars) {
+      if (drift) {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        if (s.x < -6) s.x = W + 6;
+        else if (s.x > W + 6) s.x = -6;
+        if (s.y < -6) s.y = H + 6;
+        else if (s.y > H + 6) s.y = -6;
+      }
+      const tw = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+      const a = s.baseAlpha * tw;
+
+      if (s.hero) {
+        const glow = getGlowSprite(s.rgb, 0.95, 0.16, 48);
+        const gs = s.r * 11;
+        ctx.globalAlpha = a * 0.55;
+        ctx.drawImage(glow, s.x - gs * 0.5, s.y - gs * 0.5, gs, gs);
+
+        const spikeLen = s.r * (4.8 + tw * 3.0);
+        ctx.strokeStyle = `rgba(${s.rgb}, ${(a * 0.68).toFixed(3)})`;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(s.x - spikeLen, s.y);
+        ctx.lineTo(s.x + spikeLen, s.y);
+        ctx.moveTo(s.x, s.y - spikeLen);
+        ctx.lineTo(s.x, s.y + spikeLen);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = a;
+      ctx.fillStyle = `rgb(${s.rgb})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function renderRainGlass(dt, time) {
+    // 1. Soft distant pulsing bokeh reflections
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const b of bokehOrbs) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x < -b.r) b.x = W + b.r;
+      else if (b.x > W + b.r) b.x = -b.r;
+      if (b.y < -b.r) b.y = H + b.r;
+      else if (b.y > H + b.r) b.y = -b.r;
+      const pulse = 0.68 + 0.32 * Math.sin(time * b.freq + b.phase);
+      const sp = getGlowSprite(b.rgb, 0.72, 0.52, 96);
+      ctx.globalAlpha = b.alpha * pulse;
+      ctx.drawImage(sp, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+    }
+    ctx.restore();
+
+    // 2. Subtle condensation mist dots
+    for (const m of glassMist) {
+      const shimmer = 0.72 + 0.28 * Math.sin(time * 0.9 + m.phase);
+      ctx.globalAlpha = m.alpha * shimmer;
+      ctx.fillStyle = "rgba(215, 238, 255, 0.9)";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(m.x - m.r * 0.3, m.y - m.r * 0.3, m.r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Slanted falling rain streaks
+    ctx.globalAlpha = 1;
+    const slant = 0.20;
+    ctx.lineCap = "round";
+    for (const r of rainStreaks) {
+      r.y += r.speed * dt;
+      r.x -= r.speed * slant * dt;
+      if (r.y > H + r.len + 20 || r.x < -120) {
+        r.y = -rand(20, 120);
+        r.x = Math.random() * (W + 240) - 20;
+      }
+      const xEnd = r.x - r.len * slant;
+      const yEnd = r.y + r.len;
+      const grad = ctx.createLinearGradient(r.x, r.y, xEnd, yEnd);
+      grad.addColorStop(0, "rgba(180, 224, 255, 0)");
+      grad.addColorStop(0.7, `rgba(185, 230, 255, ${(r.alpha * 0.72).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(235, 248, 255, ${r.alpha.toFixed(3)})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = r.width;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(xEnd, yEnd);
+      ctx.stroke();
+    }
+
+    // 4. Sliding raindrops adhering to viewport glass
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < glassDrops.length; i++) {
+      const d = glassDrops[i];
+      if (dt > 0) {
+        d.stallTimer -= dt;
+        if (d.stallTimer <= 0) {
+          // Alternate between gentle stick hesitation and smooth slide
+          if (Math.random() < 0.24) {
+            d.speedCurr = rand(4, 14);
+            d.stallTimer = rand(0.35, 1.3);
+          } else {
+            d.speedCurr = d.speedBase * rand(0.75, 1.65);
+            d.stallTimer = rand(0.4, 1.1);
+          }
+        }
+        const dy = d.speedCurr * dt;
+        d.y += dy;
+        const wx = Math.sin(time * 1.4 + d.wigglePhase) * (d.speedCurr > 20 ? 0.32 : 0.06);
+        d.x += wx;
+
+        if (d.trail.length === 0 || d.y - d.trail[d.trail.length - 1].y > 5) {
+          d.trail.push({ x: d.x, y: d.y, life: 1.0 });
+          if (d.trail.length > 26) d.trail.shift();
+        }
+        for (let j = d.trail.length - 1; j >= 0; j--) {
+          d.trail[j].life -= dt * 0.42;
+          if (d.trail[j].life <= 0) d.trail.splice(j, 1);
+        }
+      }
+
+      if (d.trail.length > 1) {
+        for (let j = 1; j < d.trail.length; j++) {
+          const p0 = d.trail[j - 1], p1 = d.trail[j];
+          ctx.strokeStyle = `rgba(186, 228, 255, ${(p1.life * 0.19).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.6, d.r * 0.44 * p1.life);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+      }
+
+      // Drop body rim + cool lens sheen + crisp highlight
+      const rx = d.r * 0.88;
+      const ry = d.r * 1.18;
+      const bodyGrad = ctx.createRadialGradient(d.x - rx * 0.25, d.y - ry * 0.28, 0.3, d.x, d.y, ry * 1.1);
+      bodyGrad.addColorStop(0, `rgba(255, 255, 255, ${(d.alpha * 0.55).toFixed(3)})`);
+      bodyGrad.addColorStop(0.55, `rgba(165, 218, 255, ${(d.alpha * 0.16).toFixed(3)})`);
+      bodyGrad.addColorStop(0.88, `rgba(195, 235, 255, ${(d.alpha * 0.45).toFixed(3)})`);
+      bodyGrad.addColorStop(1, "rgba(8, 20, 42, 0.28)");
+
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lower bright refraction meniscus
+      ctx.strokeStyle = `rgba(220, 244, 255, ${(d.alpha * 0.72).toFixed(3)})`;
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y + ry * 0.18, rx * 0.72, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+
+      // Top pinpoint specular dot
+      ctx.fillStyle = `rgba(255, 255, 255, ${(d.alpha * 0.92).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x - rx * 0.3, d.y - ry * 0.36, Math.max(0.7, d.r * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (d.y > H + 30) {
+        glassDrops[i] = makeGlassDrop(-rand(12, 85));
+      }
+    }
+  }
+
+  function renderStarfield(dt, time) {
+    // 1. Faint orbital light dust band (tilted ellipse evoking space accretion / galactic plane)
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const baseR = Math.min(W, H) * (isPortrait ? 0.92 : 0.82);
+    const tilt = -0.32;
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of orbitalDust) {
+      p.angle += p.speed * dt;
+      const ex = Math.cos(p.angle) * baseR * p.radiusNorm;
+      const ey = Math.sin(p.angle) * baseR * (p.radiusNorm * 0.31 + p.wobble * 0.3);
+      const px = cx + ex * cosT - ey * sinT;
+      const py = cy + ex * sinT + ey * cosT;
+      const pulse = 0.6 + 0.4 * Math.sin(time * 1.1 + p.angle * 3);
+      const glow = getGlowSprite(p.rgb, 0.88, 0.28, 32);
+      const d = p.size * 5.2;
+      ctx.globalAlpha = p.alpha * pulse;
+      ctx.drawImage(glow, px - d * 0.5, py - d * 0.5, d, d);
+    }
+    ctx.restore();
+
+    // 2. Sharp pinpoint twinkling stars + hero diffraction spikes
+    drawStars(dt, time, true);
+
+    // 3. Occasional crisp diagonal shooting stars
+    meteorCooldown -= dt;
+    if (dt > 0 && meteorCooldown <= 0 && meteors.length < 2) {
+      const fromRight = Math.random() < 0.35;
+      const angle = fromRight ? rand(2.38, 2.66) : rand(0.46, 0.74);
+      const speed = rand(680, 1080);
+      meteors.push({
+        x: fromRight ? rand(W * 0.55, W * 1.05) : rand(-W * 0.04, W * 0.65),
+        y: rand(-20, H * 0.36),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        len: rand(120, 235),
+        life: 0,
+        maxLife: rand(0.55, 1.05),
+        rgb: Math.random() < 0.7 ? "210,240,255" : "255,236,192"
+      });
+      meteorCooldown = rand(2.4, 5.8) / clamp(intensity, 0.5, 1.4);
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.life += dt;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      const prog = m.life / m.maxLife;
+      if (prog >= 1 || m.x < -300 || m.x > W + 300 || m.y > H + 300) {
+        meteors.splice(i, 1);
+        continue;
+      }
+      const fade = prog < 0.16 ? prog / 0.16 : 1 - (prog - 0.16) / 0.84;
+      const mag = Math.hypot(m.vx, m.vy);
+      const tx = m.x - (m.vx / mag) * m.len * Math.min(1, fade + 0.35);
+      const ty = m.y - (m.vy / mag) * m.len * Math.min(1, fade + 0.35);
+
+      const mg = ctx.createLinearGradient(tx, ty, m.x, m.y);
+      mg.addColorStop(0, `rgba(${m.rgb}, 0)`);
+      mg.addColorStop(0.75, `rgba(${m.rgb}, ${(fade * 0.55).toFixed(3)})`);
+      mg.addColorStop(1, `rgba(255, 255, 255, ${(fade * 0.96).toFixed(3)})`);
+
+      ctx.strokeStyle = mg;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(m.x, m.y);
+      ctx.stroke();
+
+      const headGlow = getGlowSprite(m.rgb, 1, 0.2, 48);
+      ctx.globalAlpha = fade * 0.9;
+      ctx.drawImage(headGlow, m.x - 10, m.y - 10, 20, 20);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // Shared OLED ribbon height sampler so glowing crest nodes hug the exact line
+  const OLED_RIBBONS = [
+    { yFrac: 0.68, amp1: 0.045, amp2: 0.022, f1: 1.8, f2: 3.4, s1: 0.58, s2: -0.34, phase: 0.0, rgb: "34,211,238", lineW: 1.55, fillA: 0.11 },
+    { yFrac: 0.72, amp1: 0.052, amp2: 0.026, f1: 1.4, f2: 2.9, s1: -0.46, s2: 0.38, phase: 1.4, rgb: "129,140,248", lineW: 1.35, fillA: 0.09 },
+    { yFrac: 0.76, amp1: 0.040, amp2: 0.019, f1: 2.2, f2: 3.9, s1: 0.42, s2: 0.26, phase: 2.7, rgb: "45,212,191", lineW: 1.25, fillA: 0.08 },
+    { yFrac: 0.80, amp1: 0.036, amp2: 0.018, f1: 1.6, f2: 3.2, s1: -0.52, s2: -0.29, phase: 3.8, rgb: "192,132,252", lineW: 1.2, fillA: 0.07 },
+    { yFrac: 0.84, amp1: 0.030, amp2: 0.014, f1: 2.5, f2: 4.1, s1: 0.66, s2: -0.42, phase: 4.9, rgb: "56,189,248", lineW: 1.15, fillA: 0.06 },
+    { yFrac: 0.89, amp1: 0.022, amp2: 0.011, f1: 1.9, f2: 3.6, s1: -0.34, s2: 0.22, phase: 0.8, rgb: "244,114,182", lineW: 0.95, fillA: 0.04 }
+  ];
+
+  function sampleOledWave(r, u, time) {
+    const base = H * r.yFrac;
+    const hAmp = H * (isPortrait ? 0.82 : 1.0) * clamp(0.65 + intensity * 0.45, 0.55, 1.35);
+    const wave =
+      Math.sin(u * Math.PI * 2 * r.f1 + time * r.s1 + r.phase) * r.amp1 * hAmp +
+      Math.sin(u * Math.PI * 2 * r.f2 + time * r.s2 - r.phase * 0.6) * r.amp2 * hAmp;
+    return base + wave;
+  }
+
+  function renderOledWaves(dt, time) {
+    const steps = clamp(Math.round(W / 12), 48, 180);
+    const ampBoost = clamp(0.7 + intensity * 0.35, 0.6, 1.25);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    for (const r of OLED_RIBBONS) {
+      // Soft gradient ribbon body fading cleanly to pure #000000
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = u * W;
+        const y = sampleOledWave(r, u, time);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      const fg = ctx.createLinearGradient(0, H * (r.yFrac - 0.09), 0, H);
+      fg.addColorStop(0, `rgba(${r.rgb}, ${(r.fillA * ampBoost).toFixed(3)})`);
+      fg.addColorStop(0.55, `rgba(${r.rgb}, ${(r.fillA * 0.28 * ampBoost).toFixed(3)})`);
+      fg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = fg;
+      ctx.fill();
+
+      // Re-stroke open top wave path with soft outer glow + razor-sharp core
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = u * W;
+        const y = sampleOledWave(r, u, time);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      ctx.strokeStyle = `rgba(${r.rgb}, ${(0.18 * ampBoost).toFixed(3)})`;
+      ctx.lineWidth = r.lineW * 5.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${r.rgb}, ${(0.34 * ampBoost).toFixed(3)})`;
+      ctx.lineWidth = r.lineW * 2.4;
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${r.rgb}, 0.94)`;
+      ctx.lineWidth = r.lineW;
+      ctx.stroke();
+
+      // Hair-thin luminous crest highlight
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.lineWidth = Math.max(0.55, r.lineW * 0.42);
+      ctx.stroke();
+    }
+
+    // Subtle gliding light nodes hugging the primary wave lines
+    for (const n of waveNodes) {
+      n.xNorm = (n.xNorm + n.speed * dt) % 1.08;
+      const u = n.xNorm - 0.04;
+      const x = u * W;
+      const y = sampleOledWave(OLED_RIBBONS[n.ribbonIdx], u, time);
+      const edgeFade = clamp(Math.min(u * 8, (1 - u) * 8), 0, 1);
+      const glow = getGlowSprite(n.rgb, 1, 0.18, 64);
+      ctx.globalAlpha = edgeFade * 0.85;
+      ctx.drawImage(glow, x - 22, y - 22, 44, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, 1.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function renderFireflyEmbers(dt, time) {
+    // Soft breathing bottom hearth aura
+    const glowH = H * 0.28;
+    const pulse = 0.78 + 0.22 * Math.sin(time * 1.15);
+    const hg = ctx.createLinearGradient(0, H, 0, H - glowH);
+    hg.addColorStop(0, `rgba(249, 115, 22, ${(0.12 * pulse * clamp(intensity, 0.5, 1.3)).toFixed(3)})`);
+    hg.addColorStop(0.5, `rgba(245, 158, 11, ${(0.045 * pulse).toFixed(3)})`);
+    hg.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, H - glowH, W, glowH);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    // Rising golden embers
+    for (const e of embers) {
+      const sway = Math.sin(time * e.swayFreq + e.swayPhase) * e.swayAmp;
+      const prevX = e.x;
+      const prevY = e.y;
+      e.y -= e.vy * dt;
+      e.x += sway * dt;
+
+      if (e.y < -40) {
+        e.y = H + rand(10, 48);
+        e.x = Math.random() * W;
+        continue;
+      }
+      if (e.x < -30) e.x = W + 30;
+      else if (e.x > W + 30) e.x = -30;
+
+      const heightFade = clamp(e.y / (H * 0.22), 0, 1);
+      const flick = 0.58 + 0.42 * Math.sin(time * e.flickerSpeed + e.flickerPhase);
+      const a = e.baseAlpha * flick * (0.28 + 0.72 * heightFade);
+
+      if (e.layer === 0) {
+        const sp = getGlowSprite(e.rgb, 0.72, 0.34, 64);
+        ctx.globalAlpha = a;
+        ctx.drawImage(sp, e.x - e.r, e.y - e.r, e.r * 2, e.r * 2);
+      } else if (e.layer === 1) {
+        const sp = getGlowSprite(e.rgb, 0.96, 0.22, 48);
+        const halo = e.r * 6.2;
+        ctx.globalAlpha = a * 0.78;
+        ctx.drawImage(sp, e.x - halo * 0.5, e.y - halo * 0.5, halo, halo);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = "#fff8dc";
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Fast tiny campfire sparks with short glowing trail
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = `rgb(${e.rgb})`;
+        ctx.lineWidth = e.r * 0.9;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY + e.vy * 0.045);
+        ctx.lineTo(e.x, e.y);
+        ctx.stroke();
+      }
+    }
+
+    // Wandering gentle fireflies with organic double-beat pulse
+    for (const f of fireflies) {
+      f.vx += Math.sin(time * 0.7 + f.phase) * 14 * dt;
+      f.vy += Math.cos(time * 0.6 + f.phase * 1.3) * 10 * dt;
+      const maxV = 24;
+      const vMag = Math.hypot(f.vx, f.vy);
+      if (vMag > maxV) {
+        f.vx = (f.vx / vMag) * maxV;
+        f.vy = (f.vy / vMag) * maxV;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.x < -30) f.x = W + 30;
+      else if (f.x > W + 30) f.x = -30;
+      if (f.y < H * 0.12) f.vy = Math.abs(f.vy);
+      else if (f.y > H * 0.96) f.vy = -Math.abs(f.vy);
+
+      const wave = 0.5 + 0.5 * Math.sin(time * f.pulseFreq + f.phase);
+      const glowPulse = Math.pow(wave, 2.1);
+      const sp = getGlowSprite(f.rgb, 1, 0.18, 64);
+      ctx.globalAlpha = 0.14 + glowPulse * 0.78;
+      ctx.drawImage(sp, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+
+      ctx.globalAlpha = 0.3 + glowPulse * 0.7;
+      ctx.fillStyle = "#fffef0";
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function renderFrame(dt) {
+    elapsed += dt;
+    ctx.clearRect(0, 0, W, H);
+
+    switch (effect) {
+      case "snow_neon": {
+        const snowWind = computeCozyWind(elapsed, 1);
+        drawAuroraCurtains(elapsed, false);
+        drawBokehSparks(dt, elapsed, snowWind.totalWind);
+        drawSnowflakes(dt, elapsed, 1, true);
+        break;
+      }
+      case "festive_bokeh":
+        drawBokehSparks(dt, elapsed);
+        drawSnowflakes(dt, elapsed, 0.85, false);
+        break;
+      case "aurora":
+        drawStars(dt, elapsed, false);
+        drawAuroraCurtains(elapsed, true);
+        drawSnowflakes(dt, elapsed, 0.75, false);
+        break;
+      case "rain_glass":
+        renderRainGlass(dt, elapsed);
+        break;
+      case "starfield_warp":
+        renderStarfield(dt, elapsed);
+        break;
+      case "oled_waves_live":
+        renderOledWaves(dt, elapsed);
+        break;
+      case "firefly_embers":
+        renderFireflyEmbers(dt, elapsed);
+        break;
+      case "pure_snow":
+        drawSnowflakes(dt, elapsed, 1.15, true);
+        break;
+    }
+  }
+
+  let frameMs = 1000 / targetFps;
+  let timerId = null;
+
+  function cancelTimers() {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function scheduleNext() {
+    if (paused || timerId !== null || rafId !== null) return;
+    timerId = setTimeout(() => {
+      timerId = null;
+      if (!paused) rafId = requestAnimationFrame(loop);
+    }, frameMs);
+  }
+
+  function loop(ts) {
+    rafId = null;
+    if (paused) return;
+    const dt = lastTs === 0 ? 1 / targetFps : clamp((ts - lastTs) / 1000, 0.001, 0.08);
+    lastTs = ts;
+    renderFrame(dt);
+    scheduleNext();
+  }
+
+  // Draw immediate first frame & start quiet true-sleep loop
+  renderFrame(0);
+  scheduleNext();
+
+  function parseBool(v) {
+    return v === true || v === 1 || v === "1" || (typeof v === "string" && v.toLowerCase() === "true");
+  }
+
+  window.applyLiveConfig = (cfg) => {
+    if (!cfg || typeof cfg !== "object") return;
+    if (cfg.target_fps !== undefined && cfg.target_fps !== null && Number.isFinite(Number(cfg.target_fps))) {
+      targetFps = clamp(Math.round(Number(cfg.target_fps)), 15, 60);
+      frameMs = 1000 / targetFps;
+      if (!paused && timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+        scheduleNext();
+      }
+    }
+    if (cfg.snow_intensity !== undefined && cfg.snow_intensity !== null && Number.isFinite(Number(cfg.snow_intensity))) {
+      snowIntensity = clamp(Number(cfg.snow_intensity), 0, 1.5);
+    }
+    let hudChanged = false;
+    if (cfg.show_clock !== undefined && cfg.show_clock !== null) {
+      const nextClock = parseBool(cfg.show_clock);
+      if (nextClock !== showClock) { showClock = nextClock; hudChanged = true; }
+    }
+    if (cfg.show_cal !== undefined && cfg.show_cal !== null) {
+      const nextCal = parseBool(cfg.show_cal);
+      if (nextCal !== showCal) { showCal = nextCal; hudChanged = true; }
+    }
+    if (hudChanged) {
+      hudVisible = showClock || showCal;
+      clockCard.classList.toggle("hidden", !showClock);
+      calCard.classList.toggle("hidden", !showCal);
+      hud.classList.toggle("hidden", !hudVisible);
+      if (hudVisible) {
+        lastMinuteKey = "";
+        lastCalKey = "";
+        renderClockAndCal();
+        if (!paused && clockTimer === null) clockTimer = setInterval(renderClockAndCal, 15000);
+      } else if (clockTimer !== null) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+    }
+  };
+
+  window.setPaused = (v) => {
+    const next = !!v;
+    if (next === paused) return;
+    paused = next;
+    document.body.classList.toggle("paused", paused);
+    bgEl.style.animationPlayState = paused ? "paused" : "running";
+
+    if (paused) {
+      cancelTimers();
+      if (clockTimer !== null) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+    } else {
+      lastTs = 0;
+      renderClockAndCal();
+      if (hudVisible && clockTimer === null) clockTimer = setInterval(renderClockAndCal, 15000);
+      scheduleNext();
+    }
+  };
+
+  window.addEventListener("pagehide", () => {
+    cancelTimers();
+    if (clockTimer !== null) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+  });
+})();
+</script>
+</body>
+</html>

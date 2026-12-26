@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="oled">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Командный центр</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="festive.css" />
+  <link rel="stylesheet" href="comfort.css" />
+  <link rel="stylesheet" href="icons.css" />
+</head>
+<body>
+  <div class="bg-canvas"></div>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="assets/app_icon.png" alt="Логотип Командного центра" />
+        <div>
+          <div class="brand-title">Командный центр</div>
+          <div class="brand-sub" id="brandSub">Лёша · 2027 Edition</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="mainNav" aria-label="Разделы">
+        <button type="button" class="nav-btn active" data-page="home" aria-current="page"><span class="nav-ico" data-icon="home"></span><span>Главная</span></button>
+        <button type="button" class="nav-btn" data-page="wallpapers"><span class="nav-ico" data-icon="image"></span><span>Обои</span><span class="nav-badge">Live</span></button>
+        <button type="button" class="nav-btn" data-page="monitor"><span class="nav-ico" data-icon="monitor"></span><span>Монитор ПК</span></button>
+        <button type="button" class="nav-btn" data-page="media"><span class="nav-ico" data-icon="clapper"></span><span>Клипы и мемы</span></button>
+        <button type="button" class="nav-btn" data-page="vault"><span class="nav-ico" data-icon="brain"></span><span>Второй мозг</span></button>
+        <button type="button" class="nav-btn" data-page="launcher"><span class="nav-ico" data-icon="gamepad"></span><span>Игры и действия</span></button>
+        <button type="button" class="nav-btn" data-page="tools"><span class="nav-ico" data-icon="note"></span><span>Заметки и буфер</span></button>
+        <button type="button" class="nav-btn" data-page="settings"><span class="nav-ico" data-icon="settings"></span><span>Настройки</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-update-bar" id="sidebarUpdateBar">
+          <div class="sidebar-upd-row">
+            <button type="button" class="sidebar-upd-btn" id="btnCheckUpdate" title="Проверить, обновлено ли приложение до последней версии">
+              <span class="nav-ico" data-icon="shield"></span><span>Проверить</span>
+            </button>
+            <button type="button" class="sidebar-upd-btn is-primary" id="btnApplyUpdate" title="Проверить файлы и перезапустить со свежей версией">
+              <span class="nav-ico" data-icon="refresh"></span><span>Обновить</span>
+            </button>
+          </div>
+          <div class="sidebar-upd-status" id="sidebarUpdStatus" aria-live="polite">v1.1.0 · готово</div>
+        </div>
+        <div class="theme-bar">
+          <div class="theme-label">Тема в 1 клик</div>
+          <div class="theme-dots" role="group" aria-label="Выбор темы">
+            <button type="button" class="theme-chip active" data-t="oled" title="Чистый чёрный (AMOLED)" aria-label="Тема: Чистый чёрный" aria-pressed="true"></button>
+            <button type="button" class="theme-chip" data-t="crimson" title="Алый неон" aria-label="Тема: Алый" aria-pressed="false"></button>
+            <button type="button" class="theme-chip" data-t="indigo" title="Полночный фиолет" aria-label="Тема: Индиго" aria-pressed="false"></button>
+            <button type="button" class="theme-chip" data-t="arctic" title="Лёд 2027" aria-label="Тема: Лёд" aria-pressed="false"></button>
+          </div>
+          <div class="theme-names" aria-hidden="true">
+            <span>Чёрн.</span>
+            <span>Алый</span>
+            <span>Индиго</span>
+            <span>Лёд</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="pageHost">
+      <div class="card">Загрузка Командного центра…</div>
+    </main>
+  </div>
+
+  <div id="toastWrap" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- icons.js, festive.js & app.js MUST load first so window.CC_ICONS, window.CC_FESTIVE, window.CC and window.CC.modules exist -->
+  <script src="icons.js"></script>
+  <script src="festive.js"></script>
+  <script src="app.js"></script>
+  <script src="comfort.js"></script>
+  <script src="modules/wallpapers.js"></script>
+  <script src="modules/monitor.js"></script>
+  <script src="modules/media.js"></script>
+  <script src="modules/vault.js"></script>
+  <script src="modules/basics.js"></script>
+</body>
+</html>

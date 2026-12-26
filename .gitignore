@@ -1,0 +1,23 @@
+# Личные данные и кэш — никогда не попадают в публичный репозиторий
+data/
+vault/
+exports/
+releases/
+build_exe/
+wallpapers/movies/
+wallpapers/rendered/
+
+# Служебные заметки и временные файлы
+HANDOFF.md
+__pycache__/
+*.py[cod]
+*.log
+*.log.*
+*.pid
+*.flag
+*.tmp
+.env
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

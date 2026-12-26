@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pixel Live Wallpaper</title>
+<style>
+  :root {
+    --hud-bg: rgba(4, 7, 14, 0.78);
+    --hud-bg-cal: rgba(4, 7, 14, 0.82);
+    --hud-border: rgba(145, 220, 255, 0.28);
+    --hud-accent: #7dd3fc;
+    --hud-accent-soft: #bae6fd;
+    --hud-pill-bg: rgba(255, 211, 125, 0.14);
+    --hud-pill-border: rgba(255, 211, 125, 0.42);
+    --hud-pill-text: #ffe2a4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #f4f8ff;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  #px {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    background: #000000;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  #errBox {
+    position: fixed;
+    inset: 16px;
+    z-index: 20;
+    display: none;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.92);
+    border: 1px solid rgba(255, 107, 107, 0.55);
+    color: #ffb4b4;
+    padding: 20px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    text-align: left;
+  }
+
+  .hud {
+    position: fixed;
+    top: 52px;
+    right: 56px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+    pointer-events: none;
+    transform-origin: top right;
+    will-change: transform, opacity;
+  }
+  .hud.portrait {
+    top: 64px;
+    left: 50%;
+    right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: top center;
+  }
+  .hud.custom-pos {
+    right: auto;
+    width: max-content;
+    align-items: center;
+    transform-origin: center center;
+  }
+  .hud.preview-edge { top: 18px; right: 20px; }
+  .hud.portrait.preview-edge { top: 22px; right: auto; }
+
+  .clock-card {
+    padding: 18px 26px;
+    border-radius: 20px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    text-align: right;
+  }
+  .hud.portrait .clock-card,
+  .hud.custom-pos .clock-card { text-align: center; }
+
+  .time {
+    font-size: 58px;
+    font-weight: 300;
+    letter-spacing: -1.6px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #f4f9ff;
+  }
+  .date-line {
+    margin-top: 7px;
+    font-size: 13px;
+    letter-spacing: 1.25px;
+    text-transform: uppercase;
+    color: rgba(220, 234, 255, 0.86);
+  }
+  .ny-pill {
+    margin-top: 9px;
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    letter-spacing: 0.35px;
+    font-variant-numeric: tabular-nums;
+    background: var(--hud-pill-bg);
+    border: 1px solid var(--hud-pill-border);
+    color: var(--hud-pill-text);
+  }
+
+  .cal-card {
+    width: 288px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    background: var(--hud-bg-cal);
+    border: 1px solid var(--hud-border);
+  }
+  .cal-card.compact {
+    width: auto;
+    padding: 13px 22px;
+    white-space: nowrap;
+  }
+  .compact-badge { display: flex; align-items: center; gap: 18px; }
+  .compact-day {
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-accent);
+  }
+  .compact-sep {
+    width: 1px;
+    height: 42px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .compact-month {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    line-height: 1.15;
+    color: #f4f8ff;
+  }
+  .compact-year {
+    font-size: 14px;
+    color: rgba(214, 230, 255, 0.84);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.6px;
+  }
+
+  .cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .cal-month { font-size: 16px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+  .cal-year { font-size: 12px; color: var(--hud-accent-soft); font-variant-numeric: tabular-nums; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 11px; font-weight: 600; color: rgba(188, 206, 232, 0.76); padding-bottom: 4px; }
+  .cal-dow.wk { color: rgba(255, 204, 128, 0.88); }
+  .cal-day {
+    font-size: 12.5px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+    color: rgba(235, 243, 255, 0.9);
+  }
+  .cal-day.wk { color: rgba(255, 212, 160, 0.88); }
+  .cal-day.today { background: var(--hud-accent); color: #000000; font-weight: 700; }
+  .cal-day.ny { border: 1px solid rgba(255, 211, 125, 0.85); color: #ffe2a4; font-weight: 600; }
+
+  .hud.style-minimal .clock-card,
+  .hud.style-minimal .cal-card {
+    background: transparent;
+    border-color: transparent;
+    padding: 8px 10px;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.92), 1px 0 0 rgba(0, 0, 0, 0.55);
+  }
+  .hud.style-minimal .cal-day.today {
+    text-shadow: none;
+  }
+  .hud.style-minimal .time { color: #f8fbff; }
+  .hud.style-minimal .cal-head { border-bottom-color: rgba(255, 255, 255, 0.24); }
+  .hud.style-minimal .ny-pill { background: rgba(0, 0, 0, 0.65); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <canvas id="px"></canvas>
+  <div id="errBox"></div>
+  <div id="hud" class="hud">
+    <div id="clockCard" class="clock-card">
+      <div id="timeText" class="time">00:00</div>
+      <div id="dateText" class="date-line"></div>
+      <div id="nyPill" class="ny-pill"></div>
+    </div>
+    <div id="calCard" class="cal-card"></div>
+  </div>
+
+<script>
+window.PIXEL_SCENES = window.PIXEL_SCENES || {};
+
+(() => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const params = new URLSearchParams(location.search);
+  const parseNum = (key, fallback) => {
+    const raw = params.get(key);
+    if (raw === null || raw.trim() === "") return fallback;
+    const n = parseFloat(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const sceneId = (params.get("scene") || "cabin_lake").trim().toLowerCase().replace(/[^a-z0-9_]/g, "") || "cabin_lake";
+  const isPortrait = params.get("portrait") === "1";
+  const orient = isPortrait ? "port" : "land";
+  const W = isPortrait ? 288 : 512;
+  const H = isPortrait ? 512 : 288;
+  const startTimeSec = Math.max(0, parseNum("t", 0));
+  const freezeMode = params.get("freeze") === "1";
+
+  let targetFps = clamp(Math.round(parseNum("fps", 24)), 15, 60);
+  let snowIntensity = clamp(parseNum("snow", 1.0), 0, 1.5);
+
+  let showClock = params.get("clock") !== "0";
+  let showCal = params.get("cal") !== "0";
+  const isCompact = params.get("compact") === "1";
+  const isPreview = params.get("preview") === "1";
+  const hudStyle = (params.get("style") || "minimal").trim().toLowerCase() === "minimal" ? "minimal" : "glass";
+  const hudOpacity = clamp(parseNum("opacity", 1), 0.2, 1.0);
+  const hudScale = clamp(parseNum("scale", 1), 0.65, 1.6);
+
+  const cxRaw = params.get("cx");
+  const cyRaw = params.get("cy");
+  const hasCustomPos = cxRaw !== null && cyRaw !== null && Number.isFinite(parseFloat(cxRaw)) && Number.isFinite(parseFloat(cyRaw));
+  const cxVal = hasCustomPos ? clamp(parseFloat(cxRaw), 0.04, 0.96) : 0;
+  const cyVal = hasCustomPos ? clamp(parseFloat(cyRaw), 0.04, 0.96) : 0;
+
+  const canvas = document.getElementById("px");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+
+  const errBox = document.getElementById("errBox");
+  function showError(msg) {
+    errBox.style.display = "grid";
+    errBox.textContent = `[PixelScene:${sceneId}/${orient}] ${msg}`;
+    window.__PIXEL_READY = "error:" + msg;
+  }
+
+  // HUD
+  const hud = document.getElementById("hud");
+  const clockCard = document.getElementById("clockCard");
+  const calCard = document.getElementById("calCard");
+  if (isPortrait) hud.classList.add("portrait");
+  if (hudStyle === "minimal") hud.classList.add("style-minimal");
+  if (isPreview && !hasCustomPos) hud.classList.add("preview-edge");
+  if (hasCustomPos) {
+    hud.classList.add("custom-pos");
+    hud.style.left = `${cxVal * 100}%`;
+    hud.style.top = `${cyVal * 100}%`;
+  }
+  let hudVisible = showClock || showCal;
+  if (!showClock) clockCard.classList.add("hidden");
+  if (!showCal) calCard.classList.add("hidden");
+  if (!hudVisible) hud.classList.add("hidden");
+  hud.style.opacity = String(hudOpacity);
+
+  function updateHudTransform() {
+    let effScale = hudScale;
+    if (isPreview) {
+      const vw = Math.max(180, window.innerWidth);
+      const vh = Math.max(120, window.innerHeight);
+      const refW = isPortrait ? 520 : 760;
+      const refH = isPortrait ? 860 : 480;
+      const fit = clamp(Math.min(vw / refW, vh / refH), 0.42, 0.72);
+      effScale = clamp(hudScale * fit, 0.34, 1.15);
+    }
+    if (hasCustomPos) hud.style.transform = `translate(-50%, -50%) scale(${effScale.toFixed(4)})`;
+    else if (isPortrait) hud.style.transform = `translateX(-50%) scale(${effScale.toFixed(4)})`;
+    else hud.style.transform = `scale(${effScale.toFixed(4)})`;
+  }
+  updateHudTransform();
+  window.addEventListener("resize", updateHudTransform);
+
+  const monthsRu = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+  const monthsGen = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  const daysRu = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+  const dows = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  const timeTextEl = document.getElementById("timeText");
+  const dateTextEl = document.getElementById("dateText");
+  const nyPillEl = document.getElementById("nyPill");
+  let lastMinKey = "", lastCalKey = "";
+  function renderHud() {
+    if (!hudVisible) return;
+    const now = new Date();
+    if (showClock) {
+      const mk = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+      if (mk !== lastMinKey) {
+        lastMinKey = mk;
+        timeTextEl.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        dateTextEl.textContent = `${daysRu[now.getDay()]}, ${now.getDate()} ${monthsGen[now.getMonth()]}`;
+        if (now.getMonth() === 11) {
+          const nextY = now.getFullYear() + 1;
+          const diff = Math.max(0, new Date(nextY, 0, 1) - now);
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          nyPillEl.textContent = d > 0
+            ? `До ${nextY} года: ${d} дн. ${h} ч.`
+            : h > 0
+              ? `До Нового года: ${h} ч. ${mins} мин.`
+              : `До Нового года: ${Math.max(1, mins)} мин.`;
+          nyPillEl.classList.remove("hidden");
+        } else if (now.getMonth() === 0 && now.getDate() <= 7) {
+          nyPillEl.textContent = `С Новым ${now.getFullYear()} годом!`;
+          nyPillEl.classList.remove("hidden");
+        } else {
+          nyPillEl.classList.add("hidden");
+        }
+      }
+    }
+    if (!showCal) return;
+    const ck = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${isCompact ? 1 : 0}`;
+    if (ck === lastCalKey) return;
+    lastCalKey = ck;
+    const y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+    if (isCompact) {
+      calCard.classList.add("compact");
+      calCard.innerHTML = `<div class="compact-badge"><div class="compact-day">${today}</div><div class="compact-sep"></div><div><div class="compact-month">${monthsRu[m]}</div><div class="compact-year">${y}</div></div></div>`;
+      return;
+    }
+    calCard.classList.remove("compact");
+    const startOffset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const total = new Date(y, m + 1, 0).getDate();
+    let html = `<div class="cal-head"><span class="cal-month">${monthsRu[m]}</span><span class="cal-year">${y}</span></div><div class="cal-grid">`;
+    dows.forEach((d, idx) => { html += `<div class="cal-dow ${idx >= 5 ? "wk" : ""}">${d}</div>`; });
+    for (let i = 0; i < startOffset; i++) html += `<div></div>`;
+    for (let d = 1; d <= total; d++) {
+      const col = (startOffset + d - 1) % 7;
+      const cls = ["cal-day"];
+      if (col >= 5) cls.push("wk");
+      if (d === today) cls.push("today");
+      else if ((m === 11 && d === 31) || (m === 0 && d === 1)) cls.push("ny");
+      html += `<div class="${cls.join(" ")}">${d}</div>`;
+    }
+    calCard.innerHTML = html + `</div>`;
+  }
+  let clockTimer = hudVisible ? setInterval(renderHud, 15000) : null;
+  renderHud();
+
+  // Shared crisp pixel helpers
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  const bayer = (x, y) => BAYER4[(y | 0) & 3][(x | 0) & 3] / 16.0;
+
+  function rng(seed) {
+    let s = (seed | 0) || 1;
+    return () => {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hash1(n, seed = 1) {
+    let x = Math.imul(n | 0, 374761393) + Math.imul(seed | 0, 668265263);
+    x = Math.imul(x ^ (x >>> 13), 1274126177);
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function noise1(x, seed = 1) {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    return lerp(hash1(i, seed), hash1(i + 1, seed), u);
+  }
+
+  function fbm(x, seed = 1, octaves = 3) {
+    let v = 0, a = 0.5, norm = 0, freq = 1;
+    for (let o = 0; o < octaves; o++) {
+      v += noise1(x * freq, seed + o * 37) * a;
+      norm += a;
+      a *= 0.5;
+      freq *= 2.03;
+    }
+    return v / norm;
+  }
+
+  function windAt(t) {
+    const gustWave = Math.pow(Math.max(0, 0.5 + 0.5 * Math.sin(t * 0.27 - 0.6)), 2.2);
+    const dir = Math.sin(t * 0.08 + 0.4) * 0.75 + Math.cos(t * 0.16) * 0.25;
+    return Math.sin(t * 0.22) * 3.5 + Math.sin(t * 0.51 + 1.2) * 2.0 + Math.tanh(dir * 2.0) * gustWave * 19.0;
+  }
+
+  function createOffscreen(w = W, h = H) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", { alpha: true });
+    g.imageSmoothingEnabled = false;
+    return { canvas: c, ctx: g };
+  }
+
+  function loadImg(url) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("Не загрузился слой: " + url));
+      im.src = url;
+    });
+  }
+
+  function imageToMask(img) {
+    if (!img) return null;
+    const o = createOffscreen(W, H);
+    o.ctx.drawImage(img, 0, 0, W, H);
+    const data = o.ctx.getImageData(0, 0, W, H).data;
+    const mask = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) mask[i] = data[i * 4];
+    return mask;
+  }
+
+  function makeAlphaMaskCanvas(mask) {
+    if (!mask) return null;
+    const o = createOffscreen(W, H);
+    const id = o.ctx.createImageData(W, H);
+    const d = id.data;
+    for (let i = 0; i < W * H; i++) {
+      d[i * 4] = 255;
+      d[i * 4 + 1] = 255;
+      d[i * 4 + 2] = 255;
+      d[i * 4 + 3] = mask[i];
+    }
+    o.ctx.putImageData(id, 0, 0);
+    return o.canvas;
+  }
+
+  function maskAt(mask, x, y) {
+    if (!mask) return 255;
+    const ix = x | 0, iy = y | 0;
+    if (ix < 0 || ix >= W || iy < 0 || iy >= H) return 0;
+    return mask[iy * W + ix];
+  }
+
+  function makeSnow(count, seed = 42, opts = {}) {
+    const r = rng(seed);
+    const list = [];
+    const x0 = opts.x0 ?? 0;
+    const x1 = opts.x1 ?? W;
+    const y0 = opts.y0 ?? 0;
+    const y1 = opts.y1 ?? H;
+    for (let i = 0; i < count; i++) {
+      const roll = r();
+      const layer = roll < 0.48 ? 0 : roll < 0.86 ? 1 : 2;
+      list.push({
+        x: x0 + r() * (x1 - x0),
+        y: y0 + r() * (y1 - y0),
+        layer,
+        vy: layer === 0 ? lerp(5, 11, r()) : layer === 1 ? lerp(11, 20, r()) : lerp(20, 34, r()),
+        vx: lerp(-2.2, 2.2, r()),
+        phase: r() * Math.PI * 2,
+        freq: lerp(0.7, 1.8, r()),
+        amp: layer === 0 ? lerp(1.5, 4, r()) : layer === 1 ? lerp(3, 7, r()) : lerp(4, 9, r()),
+        cross: layer === 2 && r() < 0.32,
+        alpha: layer === 0 ? lerp(0.32, 0.56, r()) : layer === 1 ? lerp(0.58, 0.84, r()) : lerp(0.78, 0.98, r()),
+        x0, x1, y0, y1,
+      });
+    }
+    return list;
+  }
+
+  const _snowColorCache = new Map();
+  function _getSnowColor(r, g, b, a) {
+    const qa = Math.round(a * 16) / 16;
+    const key = `${r},${g},${b},${qa}`;
+    let c = _snowColorCache.get(key);
+    if (!c) { c = `rgba(${r},${g},${b},${qa.toFixed(2)})`; _snowColorCache.set(key, c); }
+    return c;
+  }
+
+  function drawSnow(snow, t, dt, opts = {}) {
+    const snowScale = clamp(snowIntensity, 0, 1.5);
+    const drawN = snowScale <= 0 ? 0 : Math.min(snow.length, Math.round(snow.length * Math.min(snowScale, 1)));
+    if (drawN <= 0) return;
+    const wind = (opts.wind ?? windAt(t)) * (opts.windScale ?? 1.0);
+    const targetCtx = opts.ctx || ctx;
+    const mask = opts.mask || null;
+    const warmLights = opts.warmLights || [];
+    const coldRgb = opts.color || [226, 238, 255];
+    let lastFill = "";
+
+    for (let i = 0; i < drawN; i++) {
+      const f = snow[i];
+      if (dt > 0) {
+        const layerW = 0.25 + f.layer * 0.38;
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(t * f.freq + f.phase) * f.amp + wind * layerW) * dt;
+        const bw = f.x1 - f.x0;
+        if (f.y > f.y1 + 3) { f.y = f.y0 - 2; f.x = f.x0 + ((f.x - f.x0 + bw * 2) % bw); }
+        if (f.x > f.x1 + 3) f.x = f.x0 - 2;
+        else if (f.x < f.x0 - 3) f.x = f.x1 + 2;
+      }
+      const ix = Math.round(f.x);
+      const iy = Math.round(f.y);
+      if (mask && maskAt(mask, ix, iy) < 128) continue;
+
+      let cr = coldRgb[0], cg = coldRgb[1], cb = coldRgb[2];
+      for (let k = 0; k < warmLights.length; k++) {
+        const wl = warmLights[k];
+        const dx = ix - wl.x, dy = iy - wl.y;
+        const d2 = dx * dx + dy * dy;
+        const r2 = wl.r * wl.r;
+        if (d2 < r2) {
+          const mix = (1 - Math.sqrt(d2) / wl.r) * (wl.mix ?? 0.8);
+          cr = lerp(cr, wl.rgb[0], mix);
+          cg = lerp(cg, wl.rgb[1], mix);
+          cb = lerp(cb, wl.rgb[2], mix);
+        }
+      }
+      const col = _getSnowColor(cr | 0, cg | 0, cb | 0, f.alpha);
+      if (col !== lastFill) { targetCtx.fillStyle = col; lastFill = col; }
+      if (f.cross) {
+        targetCtx.fillRect(ix, iy, 1, 1);
+        const armCol = _getSnowColor(cr | 0, cg | 0, cb | 0, f.alpha * 0.58);
+        targetCtx.fillStyle = armCol; lastFill = armCol;
+        if (!mask || maskAt(mask, ix - 1, iy) >= 128) targetCtx.fillRect(ix - 1, iy, 1, 1);
+        if (!mask || maskAt(mask, ix + 1, iy) >= 128) targetCtx.fillRect(ix + 1, iy, 1, 1);
+        if (!mask || maskAt(mask, ix, iy - 1) >= 128) targetCtx.fillRect(ix, iy - 1, 1, 1);
+        if (!mask || maskAt(mask, ix, iy + 1) >= 128) targetCtx.fillRect(ix, iy + 1, 1, 1);
+      } else if (f.layer === 2 && !opts.tinyOnly) {
+        targetCtx.fillRect(ix, iy, 2, 2);
+      } else {
+        targetCtx.fillRect(ix, iy, 1, 1);
+      }
+    }
+  }
+
+  function drawDitherGlow(cx, cy, rx, ry, rgb, alpha = 0.55, falloff = 1.9, targetCtx = ctx, step = 1, mask = null) {
+    const x0 = Math.max(0, Math.floor(cx - rx));
+    const x1 = Math.min(W, Math.ceil(cx + rx));
+    const y0 = Math.max(0, Math.floor(cy - ry));
+    const y1 = Math.min(H, Math.ceil(cy + ry));
+    const irx = 1 / Math.max(1, rx), iry = 1 / Math.max(1, ry);
+    const s = Math.max(1, step | 0);
+    // Soft additive Bayer-quantized pixel glow (preserves underlying wood/stone/snow!)
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = "lighter";
+    const bandStyles = [
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.24, 0.03, 0.42).toFixed(3)})`,
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.46, 0.06, 0.62).toFixed(3)})`,
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.70, 0.10, 0.80).toFixed(3)})`,
+    ];
+    let lastBand = -1;
+    for (let y = y0; y < y1; y += s) {
+      const dy = (y - cy) * iry;
+      const dy2 = dy * dy;
+      const bayerRow = BAYER4[y & 3];
+      const rowMaskOff = mask ? y * W : 0;
+      for (let x = x0; x < x1; x += s) {
+        if (mask && mask[rowMaskOff + x] < 64) continue;
+        const dx = (x - cx) * irx;
+        const d2 = dx * dx + dy2;
+        if (d2 >= 1) continue;
+        const val = Math.pow(1 - Math.sqrt(d2), falloff) * 3.0;
+        const fl = val | 0;
+        const q = fl + ((val - fl) > bayerRow[x & 3] * 0.0625 ? 1 : 0);
+        if (q <= 0) continue;
+        const band = q >= 3 ? 2 : q - 1;
+        if (band !== lastBand) {
+          targetCtx.fillStyle = bandStyles[band];
+          lastBand = band;
+        }
+        targetCtx.fillRect(x, y, s, s);
+      }
+    }
+    targetCtx.restore();
+  }
+
+  function drawDitherCone(x0, y0, angle, halfSpread, length, rgb, alpha = 0.45, targetCtx = ctx, mask = null, step = 1) {
+    const minX = Math.max(0, Math.floor(x0 - length));
+    const maxX = Math.min(W, Math.ceil(x0 + length));
+    const minY = Math.max(0, Math.floor(y0 - length));
+    const maxY = Math.min(H, Math.ceil(y0 + length));
+    const len2 = length * length;
+    const invLen = 1 / Math.max(1, length);
+    const invHalf = 1 / Math.max(0.0001, halfSpread);
+    const backCull = halfSpread <= 1.5;
+    const cosA = Math.cos(angle), sinA = Math.sin(angle);
+    const s = Math.max(1, step | 0);
+    // Soft additive Bayer-quantized volumetric cone (delicate light, never solid checkerboard)
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = "lighter";
+    const bandStyles = [
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.24, 0.03, 0.34).toFixed(3)})`,
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.48, 0.06, 0.56).toFixed(3)})`,
+      `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${clamp(alpha * 0.72, 0.10, 0.76).toFixed(3)})`,
+    ];
+    let lastBand = -1;
+    for (let y = minY; y < maxY; y += s) {
+      const dy = y - y0;
+      const bayerRow = BAYER4[y & 3];
+      const rowMaskOff = mask ? y * W : 0;
+      for (let x = minX; x < maxX; x += s) {
+        const dx = x - x0;
+        if (backCull && dx * cosA + dy * sinA < 0) continue;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= len2 || d2 < 4) continue;
+        let diff = Math.abs(Math.atan2(dy, dx) - angle);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (diff >= halfSpread) continue;
+        if (mask && mask[rowMaskOff + x] < 64) continue;
+        const d = Math.sqrt(d2);
+        const val = Math.pow(1 - diff * invHalf, 1.35) * Math.pow(1 - d * invLen, 1.35) * 3.0;
+        const fl = val | 0;
+        const q = fl + ((val - fl) > bayerRow[x & 3] * 0.0625 ? 1 : 0);
+        if (q <= 0) continue;
+        const band = q >= 3 ? 2 : q - 1;
+        if (band !== lastBand) {
+          targetCtx.fillStyle = bandStyles[band];
+          lastBand = band;
+        }
+        targetCtx.fillRect(x, y, s, s);
+      }
+    }
+    targetCtx.restore();
+  }
+
+  function drawStars(stars, t, targetCtx = ctx, mask = null, palette = null) {
+    const pal = palette || [[255,255,255],[212,232,255],[178,210,245],[255,242,214],[145,165,200]];
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      const x = st[0] | 0, y = st[1] | 0, size = st[2] || 1, phase = st[3] || 0, ti = st[4] || 0;
+      if (mask && maskAt(mask, x, y) < 128) continue;
+      const col = pal[ti % pal.length];
+      const tw = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * (0.9 + (i % 7) * 0.28) + phase));
+      targetCtx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${tw.toFixed(2)})`;
+      targetCtx.fillRect(x, y, 1, 1);
+      if (size >= 2 && tw > 0.58) {
+        const armA = (tw - 0.35) * 0.8;
+        targetCtx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${armA.toFixed(2)})`;
+        targetCtx.fillRect(x - 1, y, 1, 1);
+        targetCtx.fillRect(x + 1, y, 1, 1);
+        targetCtx.fillRect(x, y - 1, 1, 1);
+        targetCtx.fillRect(x, y + 1, 1, 1);
+        if (tw > 0.88) {
+          targetCtx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.35)`;
+          targetCtx.fillRect(x - 2, y, 1, 1);
+          targetCtx.fillRect(x + 2, y, 1, 1);
+          targetCtx.fillRect(x, y - 2, 1, 1);
+          targetCtx.fillRect(x, y + 2, 1, 1);
+        }
+      }
+    }
+  }
+
+  function makeMeteorState(seed = 99) {
+    return { r: rng(seed), active: null, cooldown: 3.5 + rng(seed)() * 4.5 };
+  }
+
+  function updateMeteors(state, t, dt, opts = {}) {
+    const maxY = opts.maxY ?? Math.floor(H * 0.45);
+    const mask = opts.mask || null;
+    if (dt > 0) {
+      state.cooldown -= dt;
+      if (!state.active && state.cooldown <= 0) {
+        const fromRight = state.r() < 0.35;
+        const ang = fromRight ? lerp(2.42, 2.70, state.r()) : lerp(0.42, 0.72, state.r());
+        const spd = lerp(110, 175, state.r());
+        state.active = {
+          x: fromRight ? lerp(W * 0.55, W * 0.96, state.r()) : lerp(W * 0.04, W * 0.62, state.r()),
+          y: lerp(4, Math.max(10, maxY * 0.55), state.r()),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          len: Math.floor(lerp(18, 36, state.r())),
+          life: 0,
+          maxLife: lerp(0.45, 0.8, state.r()),
+        };
+        state.cooldown = lerp(opts.minWait ?? 6, opts.maxWait ?? 14, state.r());
+      }
+      if (state.active) {
+        state.active.life += dt;
+        state.active.x += state.active.vx * dt;
+        state.active.y += state.active.vy * dt;
+        if (state.active.life >= state.active.maxLife || state.active.y > maxY + 20) state.active = null;
+      }
+    }
+    const m = state.active;
+    if (!m) return;
+    const p = m.life / m.maxLife;
+    const fade = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
+    const mag = Math.hypot(m.vx, m.vy);
+    const ux = m.vx / mag, uy = m.vy / mag;
+    for (let s = 0; s < m.len; s++) {
+      const px = Math.round(m.x - ux * s);
+      const py = Math.round(m.y - uy * s);
+      if (px < 0 || px >= W || py < 0 || py >= maxY) continue;
+      if (mask && maskAt(mask, px, py) < 128) continue;
+      const a = fade * (1 - s / m.len);
+      if (a > 0.08) {
+        ctx.fillStyle = s < 2 ? `rgba(255,255,255,${Math.min(1, a * 1.15).toFixed(2)})` : `rgba(190,224,255,${a.toFixed(2)})`;
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+  }
+
+  function drawSmoke(puffs, color = [165, 180, 206], maxAlpha = 0.55, targetCtx = ctx, mask = null) {
+    let lastFill = "";
+    for (let i = 0; i < puffs.length; i++) {
+      const p = puffs[i];
+      const u = clamp(p.age / p.maxAge, 0, 1);
+      const r = Math.max(1, Math.round(lerp(p.r0, p.r1, u)));
+      const a = clamp(maxAlpha * Math.sin(u * Math.PI) * (1 - u * 0.35), 0.04, 0.72);
+      const cx = Math.round(p.x), cy = Math.round(p.y);
+      const innerCol = `rgba(${color[0]},${color[1]},${color[2]},${clamp(a * 0.65, 0.05, 0.48).toFixed(3)})`;
+      const outerCol = `rgba(${color[0]},${color[1]},${color[2]},${clamp(a * 0.34, 0.03, 0.28).toFixed(3)})`;
+      const r2 = r * r + 0.5;
+      const invR = 1 / (r + 0.6);
+      const dyMin = Math.max(-r, -cy);
+      const dyMax = Math.min(r, H - 1 - cy);
+      const dxMin = Math.max(-r, -cx);
+      const dxMax = Math.min(r, W - 1 - cx);
+      for (let dy = dyMin; dy <= dyMax; dy++) {
+        const py = cy + dy;
+        const dy2 = dy * dy;
+        const bayerRow = BAYER4[py & 3];
+        const rowMaskOff = mask ? py * W : 0;
+        for (let dx = dxMin; dx <= dxMax; dx++) {
+          const d2 = dx * dx + dy2;
+          if (d2 > r2) continue;
+          const px = cx + dx;
+          if (mask && mask[rowMaskOff + px] < 128) continue;
+          const edge = 1 - Math.sqrt(d2) * invR;
+          const thr = bayerRow[px & 3] * 0.0625;
+          if (edge > 0.45 && (0.35 + edge * 0.65) > thr) {
+            if (lastFill !== innerCol) { targetCtx.fillStyle = innerCol; lastFill = innerCol; }
+            targetCtx.fillRect(px, py, 1, 1);
+          } else if ((0.22 + edge * 0.72) > thr) {
+            if (lastFill !== outerCol) { targetCtx.fillStyle = outerCol; lastFill = outerCol; }
+            targetCtx.fillRect(px, py, 1, 1);
+          }
+        }
+      }
+    }
+  }
+
+  function drawWaterRipple(srcCanvas, waterY, waterBottom, t, opts = {}) {
+    const mask = opts.mask || null;
+    const tint = opts.tint || [5, 10, 22];
+    const amp = opts.amp ?? 2.0;
+    const speed = opts.speed ?? 1.8;
+    const strength = opts.strength ?? 0.62;
+    const rowStep = opts.rowStep ?? 1;
+    const depth = Math.max(1, waterBottom - waterY);
+    const shimmerCol = `rgba(${tint[0]},${tint[1]},${tint[2]},0.22)`;
+
+    // Pre-tint base fill inside masked water if requested
+    if (opts.drawBase !== false) {
+      ctx.save();
+      ctx.fillStyle = `rgb(${tint[0]},${tint[1]},${tint[2]})`;
+      ctx.fillRect(0, waterY, W, depth);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.fillStyle = shimmerCol;
+    for (let y = waterY; y < waterBottom; y += rowStep) {
+      const dy = y - waterY;
+      const sy = waterY - 1 - Math.floor(dy * (opts.verticalScale ?? 1.0));
+      if (sy < 0) break;
+      const frac = dy / depth;
+      const shift = Math.round(
+        Math.sin(dy * 0.55 - t * speed) * amp * (0.35 + 0.85 * frac) +
+        Math.cos(dy * 1.18 + t * (speed * 0.65)) * (amp * 0.45)
+      );
+      ctx.globalAlpha = clamp(strength * (1 - frac * 0.52), 0.14, 0.9);
+      ctx.drawImage(srcCanvas, 0, sy, W, rowStep, shift, y, W, rowStep);
+      // Subtle moving horizontal pixel shimmer wave band
+      if (((Math.floor(dy * 0.7 - t * 2.2)) & 3) === 0) {
+        ctx.globalAlpha = 1;
+        ctx.fillRect(0, y, W, rowStep);
+      }
+    }
+    ctx.restore();
+    if (mask) {
+      // Masking caller can redraw mid/fg over shoreline OR pass clip mask canvas via opts.postLayer
+    }
+  }
+
+  let frameMs = 1000 / targetFps;
+  let paused = false;
+  let rafId = null;
+  let timerId = null;
+  let simTime = startTimeSec;
+  let lastTs = 0;
+  let activePlugin = null;
+  let api = null;
+
+  function cancelTimers() {
+    if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  function scheduleNext() {
+    if (paused || freezeMode || timerId !== null || rafId !== null) return;
+    timerId = setTimeout(() => {
+      timerId = null;
+      if (!paused && !freezeMode) rafId = requestAnimationFrame(loop);
+    }, frameMs);
+  }
+
+  function stepFrame(dt) {
+    if (!activePlugin || !api) return;
+    simTime += dt;
+    ctx.imageSmoothingEnabled = false;
+    try {
+      activePlugin.frame(api, simTime, dt);
+    } catch (err) {
+      showError("Ошибка кадра: " + (err && err.stack ? err.stack : err));
+      paused = true;
+      cancelTimers();
+    }
+  }
+
+  function loop(ts) {
+    rafId = null;
+    if (paused || freezeMode) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, Math.max(0.0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    stepFrame(dt);
+    scheduleNext();
+  }
+
+  function parseBool(v) {
+    return v === true || v === 1 || v === "1" || (typeof v === "string" && v.toLowerCase() === "true");
+  }
+
+  window.applyLiveConfig = (cfg) => {
+    if (!cfg || typeof cfg !== "object") return;
+    if (cfg.target_fps !== undefined && cfg.target_fps !== null && Number.isFinite(Number(cfg.target_fps))) {
+      targetFps = clamp(Math.round(Number(cfg.target_fps)), 15, 60);
+      frameMs = 1000 / targetFps;
+      if (!paused && !freezeMode && timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+        scheduleNext();
+      }
+    }
+    if (cfg.snow_intensity !== undefined && cfg.snow_intensity !== null && Number.isFinite(Number(cfg.snow_intensity))) {
+      snowIntensity = clamp(Number(cfg.snow_intensity), 0, 1.5);
+      if (freezeMode && activePlugin && api) stepFrame(0);
+    }
+    let hudChanged = false;
+    if (cfg.show_clock !== undefined && cfg.show_clock !== null) {
+      const nextClock = parseBool(cfg.show_clock);
+      if (nextClock !== showClock) { showClock = nextClock; hudChanged = true; }
+    }
+    if (cfg.show_cal !== undefined && cfg.show_cal !== null) {
+      const nextCal = parseBool(cfg.show_cal);
+      if (nextCal !== showCal) { showCal = nextCal; hudChanged = true; }
+    }
+    if (hudChanged) {
+      hudVisible = showClock || showCal;
+      clockCard.classList.toggle("hidden", !showClock);
+      calCard.classList.toggle("hidden", !showCal);
+      hud.classList.toggle("hidden", !hudVisible);
+      if (hudVisible) {
+        lastMinKey = "";
+        lastCalKey = "";
+        renderHud();
+        if (!paused && clockTimer === null) clockTimer = setInterval(renderHud, 15000);
+      } else if (clockTimer !== null) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+    }
+  };
+
+  window.setPaused = (v) => {
+    const next = !!v;
+    if (next === paused) return;
+    paused = next;
+    if (paused) {
+      cancelTimers();
+      if (clockTimer !== null) { clearInterval(clockTimer); clockTimer = null; }
+    } else {
+      lastTs = 0;
+      renderHud();
+      if (hudVisible && clockTimer === null) clockTimer = setInterval(renderHud, 15000);
+      if (!freezeMode && activePlugin) scheduleNext();
+    }
+  };
+
+  window.addEventListener("pagehide", () => {
+    cancelTimers();
+    if (clockTimer !== null) { clearInterval(clockTimer); clockTimer = null; }
+  });
+
+  window.setTime = (sec) => {
+    const target = Math.max(0, Number(sec) || 0);
+    if (!activePlugin || !api) return;
+    simTime = 0;
+    if (target > 0) {
+      // Fast-forward particles smoothly so smoke/snow/trains match the exact time
+      const steps = Math.min(180, Math.max(1, Math.round(target / 0.1)));
+      const stepDt = target / steps;
+      for (let i = 0; i < steps; i++) stepFrame(stepDt);
+    }
+    stepFrame(0);
+    window.__PIXEL_READY = "ok:" + simTime.toFixed(2);
+  };
+
+  async function boot() {
+    try {
+      const metaUrl = `pixel/assets/${sceneId}/${orient}/meta.json?v=1`;
+      const metaRes = await fetch(metaUrl, { cache: "no-store" });
+      if (!metaRes.ok) throw new Error(`meta.json не найден (${metaRes.status}): ${metaUrl}`);
+      const meta = await metaRes.json();
+
+      const layers = {};
+      const masks = {};
+      const alphaMasks = {};
+      const layerEntries = Object.entries(meta.layers || {});
+      await Promise.all(
+        layerEntries.map(async ([key, filename]) => {
+          const im = await loadImg(`pixel/assets/${sceneId}/${orient}/${filename}`);
+          layers[key] = im;
+          if (key.endsWith("_mask")) {
+            masks[key] = imageToMask(im);
+            alphaMasks[key] = makeAlphaMaskCanvas(masks[key]);
+          }
+        })
+      );
+
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = `pixel/scenes/${sceneId}.js?v=1`;
+        sc.onload = resolve;
+        sc.onerror = () => reject(new Error(`Не загружен скрипт сцены: pixel/scenes/${sceneId}.js`));
+        document.head.appendChild(sc);
+      });
+
+      const plugin = window.PIXEL_SCENES[sceneId];
+      if (!plugin || typeof plugin.frame !== "function") {
+        throw new Error(`Сцена window.PIXEL_SCENES["${sceneId}"] не зарегистрирована`);
+      }
+
+      api = {
+        W, H, isPortrait, orient, ctx, canvas, meta,
+        anchors: meta.anchors || {},
+        stars: meta.stars || [],
+        layers, masks, alphaMasks,
+        pix(x, y, col, targetCtx = ctx) { targetCtx.fillStyle = col; targetCtx.fillRect(Math.round(x), Math.round(y), 1, 1); },
+        rect(x, y, w, h, col, targetCtx = ctx) { targetCtx.fillStyle = col; targetCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+        drawLayer(name, dx = 0, dy = 0, alpha = 1, targetCtx = ctx) {
+          const im = layers[name];
+          if (!im) return;
+          if (alpha !== 1) { targetCtx.save(); targetCtx.globalAlpha = alpha; targetCtx.drawImage(im, Math.round(dx), Math.round(dy), W, H); targetCtx.restore(); }
+          else targetCtx.drawImage(im, Math.round(dx), Math.round(dy), W, H);
+        },
+        bayer, rng, hash1, noise1, fbm, windAt, clamp, lerp,
+        createOffscreen, imageToMask, makeAlphaMaskCanvas, maskAt,
+        makeSnow, drawSnow, drawDitherGlow, drawDitherCone,
+        drawStars, makeMeteorState, updateMeteors, drawSmoke, drawWaterRipple,
+      };
+
+      activePlugin = plugin;
+      if (typeof plugin.init === "function") plugin.init(api);
+
+      if (startTimeSec > 0) {
+        window.setTime(startTimeSec);
+      } else {
+        // Warm up particles a few frames so smoke/snow look alive immediately
+        stepFrame(0);
+        window.__PIXEL_READY = "ok:0.00";
+      }
+      if (!freezeMode && !paused) scheduleNext();
+    } catch (err) {
+      showError(err && err.stack ? err.stack : String(err));
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "cabin_lake",
+    "title": "Тихая хижина у озера",
+    "subtitle": "Тёплый свет, дым из трубы и отражение в ночной воде",
+    "mood": "Пиксель-арт · Уют и снег",
+    "cat": "Пиксель-арт",
+    "land_file": "pixel_cabin_lake_land.png",
+    "port_file": "pixel_cabin_lake_port.png"
+  },
+  {
+    "id": "winter_train",
+    "title": "Ночной экспресс в лесу",
+    "subtitle": "Тёплый поезд идёт по каменному виадуку сквозь снегопад",
+    "mood": "Пиксель-арт · Дорога и покой",
+    "cat": "Пиксель-арт",
+    "land_file": "pixel_winter_train_land.png",
+    "port_file": "pixel_winter_train_port.png"
+  },
+  {
+    "id": "nordic_lighthouse",
+    "title": "Северный маяк и сияние",
+    "subtitle": "Луч маяка над льдами и спокойное северное сияние",
+    "mood": "Пиксель-арт · Сияние и море",
+    "cat": "Пиксель-арт",
+    "land_file": "pixel_nordic_lighthouse_land.png",
+    "port_file": "pixel_nordic_lighthouse_port.png"
+  },
+  {
+    "id": "attic_window",
+    "title": "Уютное окно в снегопад",
+    "subtitle": "Снег за стеклом, пар от кружки и спящий кот на подоконнике",
+    "mood": "Пиксель-арт · Тепло и тишина",
+    "cat": "Пиксель-арт",
+    "land_file": "pixel_attic_window_land.png",
+    "port_file": "pixel_attic_window_port.png"
+  },
+  {
+    "id": "campfire_ridge",
+    "title": "Костёр на звёздном хребте",
+    "subtitle": "Живое пламя, Млечный Путь и тёплый отсвет на палатке",
+    "mood": "Пиксель-арт · Космос и уют",
+    "cat": "Пиксель-арт",
+    "land_file": "pixel_campfire_ridge_land.png",
+    "port_file": "pixel_campfire_ridge_port.png"
+  }
+]
